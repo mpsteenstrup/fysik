@@ -10,6 +10,15 @@
 </script>
 <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
+# Bølger og lyd
+
+### Indholdsfortegnelse
+
+* [Introduktion.](https://mpsteenstrup.github.io/fysik/boelger/lyd.html#introduktion-til-bølger)
+* [Periodiske fænomener.](https://mpsteenstrup.github.io/fysik/boelger/lyd.html#periodiske-fænomener)
+* [Lyd og Bølge.](https://mpsteenstrup.github.io/fysik/boelger/lyd.html#lyd-og-bølge) 
+
+
 ## Introduktion til bølger
 
 Bølger er et grundlæggende fænomen i fysikken, der beskriver, hvordan energi udbredes gennem forskellige medier. De kan observeres i mange former, fra lydbølger i luften til lysbølger i rummet og vandbølger på havet. Bølger kan klassificeres som mekaniske eller elektromagnetiske. Mekaniske bølger, såsom lydbølger og seismiske bølger, kræver et medium for at udbrede sig, mens elektromagnetiske bølger, såsom lys og radiobølger, kan bevæge sig gennem vakuum. Forståelsen af bølger er afgørende for at forklare mange fysiske fænomener, herunder lydens udbredelse, lysbrydning og interferens. I de følgende kapitler vil vi udforske de forskellige typer af bølger, deres egenskaber og anvendelser i både naturen og teknologien.
@@ -40,7 +49,7 @@ Tegneserien viser hvordan informationen bliver sendt fra en person til en anden.
 
 Dette eksempel illustrerer, hvordan både mekaniske bølger (lydbølger) og elektromagnetiske bølger (radiosignaler) spiller en afgørende rolle i moderne kommunikationsteknologi. Nogle bølger har brug for et medie til at udbrede sig, mens andre kan klare sig uden.
 
-# Periodiske fænomener
+## Periodiske fænomener
 Når noget gentager sig, kan man beskrive det som et periodisk fænomen. På billedet kan man se et barn gynge, hvor barnet svinger frem og tilbage.
 
 ![gynge](billeder/gynge.jpg)
@@ -77,7 +86,7 @@ Barnet som gynger har en perioden på $T = 2\text{s}$ hvilket giver en frekvens 
 * Udregn frekvensen for dine skridt og bølgerne på stranden, som I fandt ovenfor.
 * Beskriv i ord hvad **periode** betyder og hvad **frekvens** betyder.
 
-# Lyd og Bølger
+## Lyd og Bølger
 Lyd er svingninger som forplanter sig gennem et medie. Oftest oplever vi det når lyde bevæger sig gennem atmosfærisk luft hvor det er luftmolekylerne som svinger frem og tilbage. Når man hører en tone svinger molekylerne periodisk og danner skiftevis over og undertryk. Jo større trykforskellen er jo kraftigere hører vi lyden.
 
 ### Illustration af lydbølger
@@ -190,8 +199,6 @@ Når du ser et lyn og hører et tordenbrag er det derfor tiden det tager for lyd
 * Beregn afstanden til et lyn når braget er $3$ sekunder forsinket. Du skal bruge formlen $x = v\cdot t$ hvor $x$ er afstanden og $t$ forsinkelsen.
 * Hvad mener du om tommelfingerreglen at "antallet af sekunder svarer til antallet af kilometer et lyn er væk"?
 
-
-
 ### Øvelse
 Det menneskelige ører kan høre lyde mellem 20Hz og 20000Hz, hvilket er ret imponerende. Hvis vi isolerer bølgelængden i ligningen for lydens fart er det
 
@@ -202,34 +209,16 @@ $$
 * Brug formlen til at beregne bølgelængden for den dybeste og lyseste tone man kan høre.
 * Hvis bølgelængden svarer til halvdelen af et rums længden kan lyden forstærke sig selv, kaldet resonans. Beregn hvilken frekvens dit værelse resonerer og prøv det af.
 
-## Forsøg med slinky
-Vi skal prøve at finde sammenhængen mellem farten for en bølge i en slinky ved transversal og longitudinal bølge.
+## Længdebølger og tværbølger
+
+Der findes to slags bølger, **længdebølger** og **tværbølger**.
+
+
 ![longitudinal og transversal bølge](billeder/longTransWave.jpg)
 
-### Forsøgsbeskrivelse
-NB! det er vigtigt at I har samme afstand mellem jer i de to forsøg.
+Ved **tværbølger** er bølgernes udsving vinkelret på den retning bølgerne bevæger sig i. Bølger på havet er et eksempel på tværbølger, hvor bølgen svinger op og ned mens den bevæger sig vandret frem.
 
-* [longitudinal](https://youtu.be/0I9zmd3ZAag)
-* [transversal](https://youtu.be/Ra4_vPdYW7k)
-
-Longitudinalbølger
-
-* Hold slinky mellem jer og sæt én enkelt længdebølge i gang.
-* Tag en film af bevægelsen.
-* Mål hvor lang tid det tager for bølger at komme til enden.
-* Brug formlen $v = x/t$ til at beregne hastigheden.
-
-Transversalbølger
-
-* Lav svingninger med jeres slinky, så I får stående bølger.
-* Optag en video af bevægelsen.
-* Mål frekvensen og bølgelængden.
-* Beregn farten ud fra formlen, $v = f\cdot\lambda$.
-
-Sammenlign resultatet fra de to forsøg og udregn en procentvis afvigelse mellem dem. Den beregnes med,
-$\text{procentvis afvigelse} = \frac{v_{transversalbølger}-v_{longitudinalbølger}}{v_{transversalbølger}}\cdot 100$%.
-
-
+Ved **Længdebølger** er bølgens udsving i samme retning som udbredelsesretningen. På figuren kan man se en slinky hvor den sammenpressede del bevæger sig langs med spiralen. Lydbølger er et eksempel på længdebølger hvor skift i overtryk og undertryk bevæger sig samme retning som lyden bevæger sig.
 
 ## Resonans
 
