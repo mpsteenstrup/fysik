@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="da"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6IjExNjRiNzdiNDMzZDdhMDAyMWI4NjE4YjhjYTU3ZTMyZGI5MWUxMTMiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxNTE3NTU3NzY1OTA0ODg3MDYzNiIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjX2ZlNGU0MWQyMDVjOTE2MzRfZm9ybW9lcmtlbHNlcl8zZC5odG1sLTgyNSJ9LCJleHAiOjE3OTY2MzU4NDYsImlhdCI6MTc5NjYzMjI0NiwiYWxnIjoiUlMyNTYifQ.jzFR30QctIqI_-ea1XOoyWqXxSITBQW6X6z3_URKdZA_qeB3RD6I0iK40JtO4oFdmTqfR2Wem5T_1fbSSXwXkNFLfOVklQBDUbdBdHrNHHCsbRD32WeiJuFPd8vo5kyKM0bWTYDTe2wC-G511ym_PuV3720n0QyP6ZJrcc1Qqh2vWuWN1BZryjMWhDnLVLq9F0aAbDipQXnwv2snbjLklZQCvIBLWwEKkoFcNw8qaERiq_Zacwzlu9gPEgoKMbzEKcxsxHCaU-mYmYPweIfCcrFKAuX1YuBh9sQ7LsOyBRGBj_RkJEt_VxLgkayNvwYZ_X8UEhQgbrv7D7ysbE7h9Q","c_fe4e41d205c91634_formoerkelser_3d.html-825")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sol- &amp; Måneformørkelser – Månens Banehældning i 3D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js til interaktiv 3D-planetarievisning -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #040711;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Tilpassede sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.9);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid #38bdf8;
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    #yearSlider::-webkit-slider-thumb {
+      border-color: #f59e0b;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.85);
+    }
+
+    .glass-panel {
+      background: rgba(11, 17, 32, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+    }
+
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(6, 10, 22, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      transition: opacity 0.15s ease;
+    }
+
+    #threeContainer canvas {
+      touch-action: none;
+      display: block;
+      outline: none;
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-12{bottom:3rem}.bottom-2\.5{bottom:0.625rem}.bottom-5{bottom:1.25rem}.left-3{left:0.75rem}.right-3{right:0.75rem}.right-5{right:1.25rem}.top-0{top:0px}.top-3{top:0.75rem}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mr-1{margin-right:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-2{margin-top:0.5rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-3{height:0.75rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-44{height:11rem}.h-5{height:1.25rem}.h-9{height:2.25rem}.h-full{height:100%}.min-h-\[420px\]{min-height:420px}.min-h-screen{min-height:100vh}.w-3{width:0.75rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-9{width:2.25rem}.w-full{width:100%}.max-w-7xl{max-width:80rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.translate-y-2{--tw-translate-y:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}@keyframes ping{75%, 100%{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0, 0, 0.2, 1) infinite}.cursor-grab{cursor:grab}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400\/30{border-color:rgb(251 191 36 / 0.3)}.border-amber-400\/40{border-color:rgb(251 191 36 / 0.4)}.border-cyan-500\/40{border-color:rgb(6 182 212 / 0.4)}.border-emerald-400\/40{border-color:rgb(52 211 153 / 0.4)}.border-emerald-500\/30{border-color:rgb(16 185 129 / 0.3)}.border-emerald-500\/40{border-color:rgb(16 185 129 / 0.4)}.border-indigo-400\/40{border-color:rgb(129 140 248 / 0.4)}.border-rose-400\/40{border-color:rgb(251 113 133 / 0.4)}.border-sky-400\/40{border-color:rgb(56 189 248 / 0.4)}.border-sky-500\/30{border-color:rgb(14 165 233 / 0.3)}.border-sky-500\/40{border-color:rgb(14 165 233 / 0.4)}.border-slate-400\/40{border-color:rgb(148 163 184 / 0.4)}.border-slate-600{--tw-border-opacity:1;border-color:rgb(71 85 105 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-700\/80{border-color:rgb(51 65 85 / 0.8)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-slate-800\/80{border-color:rgb(30 41 59 / 0.8)}.border-slate-800\/90{border-color:rgb(30 41 59 / 0.9)}.border-teal-400\/40{border-color:rgb(45 212 191 / 0.4)}.border-amber-400\/60{border-color:rgb(251 191 36 / 0.6)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500\/15{background-color:rgb(245 158 11 / 0.15)}.bg-amber-500\/20{background-color:rgb(245 158 11 / 0.2)}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.bg-rose-500\/20{background-color:rgb(244 63 94 / 0.2)}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.bg-sky-500\/15{background-color:rgb(14 165 233 / 0.15)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-800\/90{background-color:rgb(30 41 59 / 0.9)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/70{background-color:rgb(15 23 42 / 0.7)}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-slate-950\/75{background-color:rgb(2 6 23 / 0.75)}.bg-slate-950\/80{background-color:rgb(2 6 23 / 0.8)}.bg-slate-950\/95{background-color:rgb(2 6 23 / 0.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgb(251 191 36 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-rose-500{--tw-gradient-to:rgb(244 63 94 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #f43f5e var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-sky-500{--tw-gradient-to:#0ea5e9 var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pt-2{padding-top:0.5rem}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-emerald-200\/90{color:rgb(167 243 208 / 0.9)}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-indigo-300{--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-sky-500{--tw-text-opacity:1;color:rgb(14 165 233 / var(--tw-text-opacity, 1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23 / var(--tw-text-opacity, 1))}.text-teal-300{--tw-text-opacity:1;color:rgb(94 234 212 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-amber-500\/20{--tw-shadow-color:rgb(245 158 11 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-500\/20{--tw-shadow-color:rgb(14 165 233 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.selection\:bg-sky-500\/30 *::selection{background-color:rgb(14 165 233 / 0.3)}.selection\:bg-sky-500\/30::selection{background-color:rgb(14 165 233 / 0.3)}.hover\:bg-amber-500\/30:hover{background-color:rgb(245 158 11 / 0.3)}.hover\:bg-rose-500\/30:hover{background-color:rgb(244 63 94 / 0.3)}.hover\:bg-sky-400:hover{--tw-bg-opacity:1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-500\/25:hover{background-color:rgb(14 165 233 / 0.25)}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:ring-0:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.active\:cursor-grabbing:active{cursor:grabbing}@media (min-width: 640px){.sm\:block{display:block}.sm\:inline{display:inline}.sm\:min-h-\[520px\]{min-height:520px}.sm\:justify-end{justify-content:flex-end}.sm\:p-5{padding:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}}@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}}@media (min-width: 1280px){.xl\:flex-row{flex-direction:row}.xl\:items-center{align-items:center}}</style></head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-sky-500/30">
+
+  <!-- Topbjælke -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-sky-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+          <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5" fill="currentColor"></circle>
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-18 12 12)"></ellipse>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Sol- &amp; Måneformørkelser i 3D</h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Månens banehældning i forhold til ekliptika, måneknuder og skyggekegler</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="toggleHelpBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span>Teori &amp; knudelinje</span>
+        </button>
+
+        <button id="downloadHtmlBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition flex items-center gap-1.5" title="Download denne 3D-simulering som HTML-fil">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
+          </svg>
+          <span>Download .html</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hovedindhold -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
+
+    <!-- Øverste sektion: 3D-viewport + Status & Observation -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- 3D Planetarie-visning (8 kolonner på desktop) -->
+      <div class="lg:col-span-8 glass-panel rounded-2xl overflow-hidden flex flex-col relative min-h-[420px] sm:min-h-[520px]">
+        
+        <!-- Kameravinkler & visningskontrol øverst i 3D-vinduet -->
+        <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto bg-slate-950/80 p-1 rounded-xl border border-slate-800/90 backdrop-blur-md">
+            <span class="text-[11px] font-medium text-slate-400 px-2 hidden sm:inline">Kamera:</span>
+            <button data-cam="oblique" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition">
+              Skrå 3D
+            </button>
+            <button data-cam="side" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition">
+              Fra siden (Ekliptika)
+            </button>
+            <button data-cam="top" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition">
+              Oppefra
+            </button>
+            <button data-cam="solar" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition">
+              Heliocentrisk overblik
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 pointer-events-auto">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-950/80 px-2.5 py-1.5 rounded-xl border border-slate-800/90 text-xs text-slate-300 backdrop-blur-md">
+              <input id="toggleLabels" type="checkbox" checked="" class="rounded text-sky-500 focus:ring-0 bg-slate-800 border-slate-600">
+              <span>3D-etiketter</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Hjælpeoverlay til teori -->
+        <div id="helpOverlay" class="hidden absolute bottom-12 left-3 right-3 z-30 bg-slate-950/95 border border-sky-500/40 rounded-xl p-4 shadow-2xl backdrop-blur-md">
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <h3 class="text-sm font-bold text-sky-300">Hvorfor er der ikke formørkelse hver måned?</h3>
+              <p>
+                Månens bane om Jorden hælder med <strong>5,14°</strong> i forhold til <strong>ekliptika</strong> (Jordens baneplan omkring Solen). 
+                De to planer skærer hinanden langs en linje kaldet <strong>knudelinjen</strong> i to punkter: den <em>opstigende knude (☊)</em> og den <em>nedstigende knude (☋)</em>.
+              </p>
+              <p>
+                Knudelinjen peger i næsten samme retning i rummet hele året. Kun ca. hver 6. måned (i en <strong>formørkelsessæson</strong>) peger knudelinjen mod Solen. 
+                Hvis det samtidig bliver Nymåne eller Fuldmåne tæt på en knude, opstår en sol- eller måneformørkelse!
+              </p>
+            </div>
+            <button id="closeHelpBtn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0" aria-label="Luk">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Canvas & 2D Etiket-lag -->
+        <div id="threeContainer" class="w-full h-full flex-1 relative cursor-grab active:cursor-grabbing">
+          <!-- HTML-etiketter projiceret fra 3D -->
+          <canvas width="1796" height="1036" style="display: block; width: 898px; height: 518px;"></canvas><div id="labelsLayer" class="absolute inset-0 overflow-hidden pointer-events-none z-10">
+            <div id="lblSun" class="label-3d text-amber-300 border-amber-400/40" style="opacity: 0;">Solen (retning)</div>
+            <div id="lblEarth" class="label-3d text-sky-300 border-sky-400/40" style="opacity: 1; left: 449px; top: 212.871184px;">Jorden</div>
+            <div id="lblMoon" class="label-3d text-slate-100 border-slate-400/40" style="opacity: 1; left: 675.17665px; top: 392.75828px;">Månen</div>
+            <div id="lblEcliptic" class="label-3d text-cyan-300 border-cyan-500/40" style="opacity: 1; left: 40.406564px; top: 364.143143px;">Ekliptika (0°)</div>
+            <div id="lblNodeAsc" class="label-3d text-emerald-300 border-emerald-400/40" style="opacity: 1; left: 673.756801px; top: 400.618969px;">Opstigende knude (☊)</div>
+            <div id="lblNodeDesc" class="label-3d text-teal-300 border-teal-400/40" style="opacity: 1; left: 335.376553px; top: 165.152997px;">Nedstigende knude (☋)</div>
+            <div id="lblNodeLine" class="label-3d text-emerald-200/90 border-emerald-500/30" style="opacity: 1; left: 549.721084px; top: 324.574026px;">Knudelinje</div>
+            <div id="lblUmbra" class="label-3d text-indigo-300 border-indigo-400/40" style="opacity: 1; left: 349.080489px; top: 179.995585px;">Jordens skyggekegle</div>
+          </div>
+        </div>
+
+        <!-- Interaktionshint i bunden -->
+        <div class="absolute bottom-2.5 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pointer-events-none">
+          <span class="bg-slate-950/75 px-2.5 py-1 rounded-lg border border-slate-800/80">
+            Træk med mus/finger for at rotere 3D • Rul/knib for at zoome
+          </span>
+          <span id="inclinationBadge" class="bg-amber-500/15 text-amber-200 px-2.5 py-1 rounded-lg border border-amber-400/30 font-medium">
+            Banehældning: 15° (pædagogisk forstørret)
+          </span>
+        </div>
+      </div>
+
+      <!-- Højre panel: Live Status & Teleskop/Observatør-preview (4 kolonner) -->
+      <div class="lg:col-span-4 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+        
+        <!-- Statuskort -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Formørkelsesstatus</span>
+            <span id="seasonBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Formørkelsessæson aktiv</span>
+          </div>
+
+          <div id="statusBox" class="rounded-xl p-3.5 bg-amber-500/20 border border-amber-400/60 transition-colors">
+            <div class="flex items-center gap-2.5">
+              <span id="statusDot" class="w-3 h-3 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+              <h2 id="statusTitle" class="text-base sm:text-lg font-bold text-amber-200 leading-snug">Total solformørkelse!</h2>
+            </div>
+            <p id="statusDescription" class="text-xs text-slate-200 leading-relaxed mt-2">Månen er i nymåne lige ved en måneknude, mens knudelinjen peger mod Solen. Månens kerneskygge (umbra) rammer Jorden, og Solens korona bliver synlig.</p>
+          </div>
+
+          <!-- Måledata-gitter -->
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-slate-400">Højde over ekliptika</div>
+              <div id="heightMetric" class="text-sm font-mono font-semibold text-cyan-300 mt-0.5">0,0° (ved knude)</div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-slate-400">Månefase / Årstid</div>
+              <div id="phaseYearMetric" class="text-sm font-semibold text-slate-200 mt-0.5">Nymåne • Dag 0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sekundært preview: Hvad ser man på himlen? -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="previewTitle" class="text-xs font-semibold text-sky-300">Set fra Jorden: Solen formørkes</span>
+            <span id="previewSubtitle" class="text-[11px] text-slate-400">Totalitetszonen</span>
+          </div>
+          <div class="relative w-full h-44 rounded-xl bg-slate-950 border border-slate-800 overflow-hidden shadow-inner">
+            <canvas id="skyPreviewCanvas" class="w-full h-full block" width="1716" height="351"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Nederste kontrolpanel -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+      
+      <!-- To synkroniserede slidere: Jordens år & Månens bane -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Slider 1: Jordens kredsløb om Solen (Årstid / Knudelinje-retning) -->
+        <div class="bg-slate-900/70 border border-slate-800/90 rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="yearSlider" class="font-semibold text-amber-300 flex items-center gap-1.5">
+              <span>1. Jordens kredsløb om Solen (År / Knudelinje)</span>
+            </label>
+            <span id="yearLabel" class="font-mono text-slate-200">Dag 0 / 365</span>
+          </div>
+          <input id="yearSlider" type="range" min="0" max="365" step="0.5" value="0" class="w-full">
+          <div class="flex justify-between text-[10px] text-slate-400">
+            <span>0d (Sæson 1)</span>
+            <span>91d (3 mdr.)</span>
+            <span>182,5d (Sæson 2)</span>
+            <span>274d (9 mdr.)</span>
+            <span>365d</span>
+          </div>
+        </div>
+
+        <!-- Slider 2: Månens kredsløb om Jorden (29,5 dage) -->
+        <div class="bg-slate-900/70 border border-slate-800/90 rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="monthSlider" class="font-semibold text-sky-300 flex items-center gap-1.5">
+              <span>2. Månens kredsløb om Jorden (Månefase)</span>
+            </label>
+            <span id="monthLabel" class="font-mono text-slate-200">Dag 0,0 / 29,5</span>
+          </div>
+          <input id="monthSlider" type="range" min="0" max="29.53" step="0.05" value="0" class="w-full">
+          <div class="flex justify-between text-[10px] text-slate-400">
+            <span>0d (Nymåne)</span>
+            <span>7,4d (1. kv.)</span>
+            <span>14,8d (Fuldmåne)</span>
+            <span>22,1d (Sidste kv.)</span>
+            <span>29,5d</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hurtigknapper (Scenarier) + Banehældning + Afspilning -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+        
+        <!-- Scenarie-knapper -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-slate-400 mr-1">Scenarier:</span>
+          <button data-preset="solar-eclipse" class="preset-btn px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 transition">
+            🌑 Total solformørkelse
+          </button>
+          <button data-preset="lunar-eclipse" class="preset-btn px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 transition">
+            🌕 Total måneformørkelse
+          </button>
+          <button data-preset="no-solar" class="preset-btn px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Ingen formørkelse (Nymåne over)
+          </button>
+          <button data-preset="no-lunar" class="preset-btn px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Ingen formørkelse (Fuldmåne under)
+          </button>
+        </div>
+
+        <!-- Banehældning & Afspilning -->
+        <div class="flex flex-wrap items-center gap-2.5 justify-between sm:justify-end">
+          
+          <!-- Banehældning selector -->
+          <div class="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 text-xs">
+            <span class="text-slate-400 px-2 hidden sm:inline">Hældning:</span>
+            <button data-tilt="15" class="tilt-btn px-2.5 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950 transition" title="Pædagogisk forstørret vinkel så hældningen ses tydeligt">
+              15° (Tydelig)
+            </button>
+            <button data-tilt="5.14" class="tilt-btn px-2.5 py-1 rounded-lg font-medium text-slate-300 hover:text-white transition" title="Virkelig astronomisk banehældning">
+              5,14° (Virkelig)
+            </button>
+            <button data-tilt="0" class="tilt-btn px-2.5 py-1 rounded-lg font-medium text-slate-300 hover:text-white transition" title="Uden hældning ville der være formørkelse hver måned">
+              0° (Ingen)
+            </button>
+          </div>
+
+          <!-- Play / Pause & Hastighed -->
+          <div class="flex items-center gap-1.5">
+            <button id="playPauseBtn" class="px-3.5 py-2 rounded-xl font-semibold text-xs bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-lg shadow-sky-500/20 transition flex items-center gap-1.5">
+              <svg id="playIcon" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"></path>
+              </svg>
+              <svg id="pauseIcon" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+              </svg>
+              <span id="playLabel">Afspil</span>
+            </button>
+
+            <button id="speedToggleBtn" class="px-2.5 py-2 rounded-xl text-xs font-mono font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Skift afspilningshastighed">
+              1x
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Toast-besked -->
+  <div id="toastMsg" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-slate-900 border border-sky-500/40 text-slate-100 text-xs font-medium px-4 py-3 rounded-xl shadow-2xl">
+    Simuleringen er downloadet som HTML-fil.
+  </div>
+
+  <script>
+    /**
+     * 3D Astronomisk Simulering: Månens banehældning, Ekliptika og Formørkelser
+     *
+     * Geocentriske & Heliocentrisk Reference:
+     * - Jorden er placeret i origo (0, 0, 0) i den lokale visning, mens Solen kredser/lyser fra retningen
+     *   bestemt af Jordens årlige position (yearAngle).
+     * - Ekliptika-planet er XZ-planet (Y = 0).
+     * - Knudelinjen (Line of Nodes) har en fast retning i rummet langs X-aksen (fra (-R, 0, 0) til (+R, 0, 0)).
+     *   * Opstigende knude (☊) ligger ved (+R, 0, 0) – her krydser Månen ekliptika fra syd (-Y) mod nord (+Y).
+     *   * Nedstigende knude (☋) ligger ved (-R, 0, 0) – her krydser Månen ekliptika fra nord (+Y) mod syd (-Y).
+     * - Når yearDay = 0 (yearAngle = 0): Solen ligger i retning (+1, 0, 0), dvs. langs knudelinjen!
+     *   Her peger knudelinjen direkte mod Solen -> Formørkelsessæson!
+     * - Når yearDay = 91,25 (yearAngle = PI/2): Solen ligger i retning (0, 0, +1), vinkelret på knudelinjen.
+     *   Her er Nymåne og Fuldmåne maksimalt hævet/sænket over/under ekliptika -> Ingen formørkelse!
+     * - Når yearDay = 182,5 (yearAngle = PI): Solen ligger i retning (-1, 0, 0), igen langs knudelinjen!
+     *   Formørkelsessæson nummer 2 et halvt år senere.
+     */
+
+    (function () {
+      const TWO_PI = Math.PI * 2;
+      const DEG_TO_RAD = Math.PI / 180;
+      const YEAR_DAYS = 365.0;
+      const SYNODIC_MONTH = 29.53;
+
+      // Skalerede pædagogiske dimensioner i 3D-scenen
+      const ORBIT_RADIUS = 11.5;      // Månens bane-radius om Jorden
+      const EARTH_RADIUS = 1.65;      // Jordens radius
+      const MOON_RADIUS = 0.56;       // Månens radius
+      const SUN_VISUAL_DIST = 34.0;   // Afstand til visuel Sol-repræsentation
+
+      // Tilstand
+      const state = {
+        yearDay: 0,           // 0 til 365 dage
+        monthDay: 0,          // 0 til 29.53 dage (0 = Nymåne, 14.765 = Fuldmåne)
+        tiltDeg: 15.0,        // Månens banehældning i grader (15°, 5.14° eller 0°)
+        isPlaying: false,
+        speed: 1,
+        showLabels: true,
+        // Kamerastyring (sfæriske koordinater omkring Jorden)
+        camTheta: 0.55,       // Azimut-vinkel
+        camPhi: 1.12,         // Polar-vinkel fra Y-aksen (radianer)
+        camRadius: 27.0,      // Afstand fra Jorden
+        targetCamTheta: 0.55,
+        targetCamPhi: 1.12,
+        targetCamRadius: 27.0,
+        isDragging: false,
+        lastPointerX: 0,
+        lastPointerY: 0,
+        lastPinchDist: 0,
+        lastTimestamp: 0
+      };
+
+      // DOM-elementer
+      const threeContainer = document.getElementById('threeContainer');
+      const skyPreviewCanvas = document.getElementById('skyPreviewCanvas');
+      const skyCtx = skyPreviewCanvas.getContext('2d');
+
+      const yearSlider = document.getElementById('yearSlider');
+      const monthSlider = document.getElementById('monthSlider');
+      const yearLabel = document.getElementById('yearLabel');
+      const monthLabel = document.getElementById('monthLabel');
+
+      const statusBox = document.getElementById('statusBox');
+      const statusDot = document.getElementById('statusDot');
+      const statusTitle = document.getElementById('statusTitle');
+      const statusDescription = document.getElementById('statusDescription');
+      const seasonBadge = document.getElementById('seasonBadge');
+      const heightMetric = document.getElementById('heightMetric');
+      const phaseYearMetric = document.getElementById('phaseYearMetric');
+      const previewTitle = document.getElementById('previewTitle');
+      const previewSubtitle = document.getElementById('previewSubtitle');
+      const inclinationBadge = document.getElementById('inclinationBadge');
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const playLabel = document.getElementById('playLabel');
+      const speedToggleBtn = document.getElementById('speedToggleBtn');
+      const toggleLabels = document.getElementById('toggleLabels');
+      const labelsLayer = document.getElementById('labelsLayer');
+
+      const toggleHelpBtn = document.getElementById('toggleHelpBtn');
+      const closeHelpBtn = document.getElementById('closeHelpBtn');
+      const helpOverlay = document.getElementById('helpOverlay');
+      const downloadHtmlBtn = document.getElementById('downloadHtmlBtn');
+      const toastMsg = document.getElementById('toastMsg');
+
+      // 3D-etiketter
+      const labels = {
+        sun: document.getElementById('lblSun'),
+        earth: document.getElementById('lblEarth'),
+        moon: document.getElementById('lblMoon'),
+        ecliptic: document.getElementById('lblEcliptic'),
+        nodeAsc: document.getElementById('lblNodeAsc'),
+        nodeDesc: document.getElementById('lblNodeDesc'),
+        nodeLine: document.getElementById('lblNodeLine'),
+        umbra: document.getElementById('lblUmbra')
+      };
+
+      // Three.js variabler
+      let scene, camera, renderer;
+      let earthGroup, earthMesh, sunLight, sunGroup, sunRaysGroup;
+      let eclipticGroup, moonOrbitGroup, moonMesh, moonShadowCone;
+      let earthShadowGroup, earthUmbraMesh, earthPenumbraMesh;
+      let moonVerticalDropLine, moonProjectionDot;
+
+      // Opret procedurel tekstur til Jorden
+      function createEarthTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        // Hav
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(0, 0, 512, 256);
+
+        // Kontinenter (stiliserede)
+        ctx.fillStyle = '#16a34a';
+        const continents = [
+          [110, 75, 45, 30], [135, 145, 32, 48], // Amerika
+          [265, 68, 42, 28], [275, 130, 35, 45], // Europa & Afrika
+          [355, 78, 65, 38], [405, 165, 30, 22]  // Asien & Australien
+        ];
+        for (const [cx, cy, rx, ry] of continents) {
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0.2, 0, TWO_PI);
+          ctx.fill();
+        }
+
+        // Polarkapper
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 512, 16);
+        ctx.fillRect(0, 240, 512, 16);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        return tex;
+      }
+
+      // Opret procedurel tekstur til Månen
+      function createMoonTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, 0, 256, 128);
+
+        // Maria (mørke områder)
+        ctx.fillStyle = '#94a3b8';
+        for (let i = 0; i < 18; i++) {
+          ctx.beginPath();
+          ctx.arc(
+            (i * 47) % 256,
+            25 + ((i * 29) % 78),
+            8 + (i % 12),
+            0,
+            TWO_PI
+          );
+          ctx.fill();
+        }
+
+        // Kratere
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 35; i++) {
+          ctx.beginPath();
+          ctx.arc(
+            (i * 73) % 256,
+            15 + ((i * 53) % 98),
+            2 + (i % 5),
+            0,
+            TWO_PI
+          );
+          ctx.stroke();
+        }
+
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      // Initialiser Three.js 3D-scenen
+      function initThreeScene() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color('#040711');
+
+        const width = threeContainer.clientWidth || 700;
+        const height = threeContainer.clientHeight || 480;
+
+        camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 300);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        threeContainer.insertBefore(renderer.domElement, labelsLayer);
+
+        // Stjernehimmel i 3D
+        const starGeo = new THREE.BufferGeometry();
+        const starCount = 900;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          const r = 95 + Math.random() * 55;
+          const theta = Math.random() * TWO_PI;
+          const phi = Math.acos(2 * Math.random() - 1);
+          starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          starPositions[i * 3 + 1] = r * Math.cos(phi);
+          starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.45, transparent: true, opacity: 0.75 });
+        scene.add(new THREE.Points(starGeo, starMat));
+
+        // Svagt baggrundslys så natsiden og skygger stadig kan anes
+        const ambientLight = new THREE.AmbientLight(0x1e293b, 0.75);
+        scene.add(ambientLight);
+
+        // Retningsbestemt sollys
+        sunLight = new THREE.DirectionalLight(0xfffbeb, 2.3);
+        scene.add(sunLight);
+
+        // 1. EKLIPTIKA-PLANET (Jordens baneplan omkring Solen, Y = 0)
+        eclipticGroup = new THREE.Group();
+        scene.add(eclipticGroup);
+
+        // Gennemsigtig skive for ekliptika
+        const eclipticDiscGeo = new THREE.RingGeometry(2.3, ORBIT_RADIUS * 1.38, 72);
+        eclipticDiscGeo.rotateX(-Math.PI / 2);
+        const eclipticDiscMat = new THREE.MeshBasicMaterial({
+          color: 0x06b6d4,
+          transparent: true,
+          opacity: 0.08,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        eclipticGroup.add(new THREE.Mesh(eclipticDiscGeo, eclipticDiscMat));
+
+        // Ydre kantring for ekliptika
+        const eclipticRimPoints = [];
+        for (let i = 0; i <= 96; i++) {
+          const a = (i / 96) * TWO_PI;
+          eclipticRimPoints.push(new THREE.Vector3(Math.cos(a) * ORBIT_RADIUS, 0, Math.sin(a) * ORBIT_RADIUS));
+        }
+        const eclipticRimGeo = new THREE.BufferGeometry().setFromPoints(eclipticRimPoints);
+        const eclipticRimMat = new THREE.LineDashedMaterial({
+          color: 0x22d3ee,
+          dashSize: 0.6,
+          gapSize: 0.4,
+          transparent: true,
+          opacity: 0.55
+        });
+        const eclipticRimLine = new THREE.Line(eclipticRimGeo, eclipticRimMat);
+        eclipticRimLine.computeLineDistances();
+        eclipticGroup.add(eclipticRimLine);
+
+        // Gitterlinjer på ekliptika-planet
+        const gridHelper = new THREE.PolarGridHelper(ORBIT_RADIUS * 1.35, 12, 4, 64, 0x0e7490, 0x164e63);
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.22;
+        eclipticGroup.add(gridHelper);
+
+        // 2. KNUDELINJEN & MÅNEKNUDERNE (Fast retning langs X-aksen)
+        const nodeLinePoints = [
+          new THREE.Vector3(-ORBIT_RADIUS * 1.32, 0, 0),
+          new THREE.Vector3(ORBIT_RADIUS * 1.32, 0, 0)
+        ];
+        const nodeLineGeo = new THREE.BufferGeometry().setFromPoints(nodeLinePoints);
+        const nodeLineMat = new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.9 });
+        scene.add(new THREE.Line(nodeLineGeo, nodeLineMat));
+
+        // Opstigende knude (+X) og Nedstigende knude (-X) markører
+        const nodeMarkerGeo = new THREE.SphereGeometry(0.28, 16, 16);
+        const ascNodeMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+        const descNodeMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf });
+
+        const ascNodeMesh = new THREE.Mesh(nodeMarkerGeo, ascNodeMat);
+        ascNodeMesh.position.set(ORBIT_RADIUS, 0, 0);
+        scene.add(ascNodeMesh);
+
+        const descNodeMesh = new THREE.Mesh(nodeMarkerGeo, descNodeMat);
+        descNodeMesh.position.set(-ORBIT_RADIUS, 0, 0);
+        scene.add(descNodeMesh);
+
+        // 3. JORDEN I ORIGO
+        earthGroup = new THREE.Group();
+        scene.add(earthGroup);
+
+        const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 40, 40);
+        const earthMat = new THREE.MeshStandardMaterial({
+          map: createEarthTexture(),
+          roughness: 0.75,
+          metalness: 0.05
+        });
+        earthMesh = new THREE.Mesh(earthGeo, earthMat);
+        earthGroup.add(earthMesh);
+
+        // Atmosfære-glød omkring Jorden
+        const atmoGeo = new THREE.SphereGeometry(EARTH_RADIUS * 1.07, 32, 32);
+        const atmoMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.16,
+          side: THREE.BackSide
+        });
+        earthGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
+
+        // 4. JORDENS SKYGGEKEGLE (Umbra & Penumbra)
+        earthShadowGroup = new THREE.Group();
+        scene.add(earthShadowGroup);
+
+        // Umbra (kerneskygge, strækker sig langs +Z i lokal gruppe, som roteres væk fra Solen)
+        const shadowLen = ORBIT_RADIUS * 1.55;
+        const umbraGeo = new THREE.CylinderGeometry(EARTH_RADIUS * 0.62, EARTH_RADIUS * 0.98, shadowLen, 32, 1, true);
+        umbraGeo.rotateX(Math.PI / 2);
+        umbraGeo.translate(0, 0, shadowLen / 2);
+        const umbraMat = new THREE.MeshBasicMaterial({
+          color: 0x1e1b4b,
+          transparent: true,
+          opacity: 0.42,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        earthUmbraMesh = new THREE.Mesh(umbraGeo, umbraMat);
+        earthShadowGroup.add(earthUmbraMesh);
+
+        // Penumbra (halvskygge-kegle)
+        const penumbraGeo = new THREE.CylinderGeometry(EARTH_RADIUS * 1.55, EARTH_RADIUS * 1.02, shadowLen, 32, 1, true);
+        penumbraGeo.rotateX(Math.PI / 2);
+        penumbraGeo.translate(0, 0, shadowLen / 2);
+        const penumbraMat = new THREE.MeshBasicMaterial({
+          color: 0x312e81,
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        earthPenumbraMesh = new THREE.Mesh(penumbraGeo, penumbraMat);
+        earthShadowGroup.add(earthPenumbraMesh);
+
+        // 5. MÅNENS SKRÅ BANEPLAN & MÅNEN
+        moonOrbitGroup = new THREE.Group();
+        scene.add(moonOrbitGroup);
+
+        // Gennemsigtigt plan for Månens skrå bane
+        const moonPlaneGeo = new THREE.RingGeometry(ORBIT_RADIUS * 0.86, ORBIT_RADIUS * 1.04, 72);
+        moonPlaneGeo.rotateX(-Math.PI / 2);
+        const moonPlaneMat = new THREE.MeshBasicMaterial({
+          color: 0xf59e0b,
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        moonOrbitGroup.add(new THREE.Mesh(moonPlaneGeo, moonPlaneMat));
+
+        // Selve Månens kredsløbslinje
+        const moonOrbitPts = [];
+        for (let i = 0; i <= 96; i++) {
+          const a = (i / 96) * TWO_PI;
+          // Ved a = 0: (+R, 0, 0) (opstigende knude). Ved a = PI/2: (0, 0, -R) -> +Y når group roteres om X
+          moonOrbitPts.push(new THREE.Vector3(Math.cos(a) * ORBIT_RADIUS, 0, -Math.sin(a) * ORBIT_RADIUS));
+        }
+        const moonOrbitLineGeo = new THREE.BufferGeometry().setFromPoints(moonOrbitPts);
+        const moonOrbitLineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, linewidth: 2 });
+        moonOrbitGroup.add(new THREE.Line(moonOrbitLineGeo, moonOrbitLineMat));
+
+        // Månen
+        const moonGeo = new THREE.SphereGeometry(MOON_RADIUS, 32, 32);
+        const moonMat = new THREE.MeshStandardMaterial({
+          map: createMoonTexture(),
+          roughness: 0.9,
+          metalness: 0.02
+        });
+        moonMesh = new THREE.Mesh(moonGeo, moonMat);
+        scene.add(moonMesh);
+
+        // Månens skyggekegle (umbra mod Jorden ved solformørkelse)
+        const moonConeLen = ORBIT_RADIUS * 1.15;
+        const moonConeGeo = new THREE.ConeGeometry(MOON_RADIUS * 0.98, moonConeLen, 24, 1, true);
+        moonConeGeo.rotateX(Math.PI / 2);
+        moonConeGeo.translate(0, 0, moonConeLen / 2);
+        const moonConeMat = new THREE.MeshBasicMaterial({
+          color: 0x0f172a,
+          transparent: true,
+          opacity: 0.52,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        moonShadowCone = new THREE.Mesh(moonConeGeo, moonConeMat);
+        scene.add(moonShadowCone);
+
+        // Lodret hjælpelinje fra Månen ned/op til ekliptika-planet (viser tydeligt afstanden over/under ekliptika!)
+        const dropGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(0, 0, 0)
+        ]);
+        const dropMat = new THREE.LineBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.85 });
+        moonVerticalDropLine = new THREE.Line(dropGeo, dropMat);
+        scene.add(moonVerticalDropLine);
+
+        const projDotGeo = new THREE.SphereGeometry(0.18, 12, 12);
+        const projDotMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+        moonProjectionDot = new THREE.Mesh(projDotGeo, projDotMat);
+        scene.add(moonProjectionDot);
+
+        // 6. VISUEL SOL-INDIKATOR & SOLSTRÅLER
+        sunGroup = new THREE.Group();
+        scene.add(sunGroup);
+
+        const sunSphereGeo = new THREE.SphereGeometry(3.2, 32, 32);
+        const sunSphereMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        sunGroup.add(new THREE.Mesh(sunSphereGeo, sunSphereMat));
+
+        const sunHaloGeo = new THREE.SphereGeometry(4.4, 32, 32);
+        const sunHaloMat = new THREE.MeshBasicMaterial({
+          color: 0xf59e0b,
+          transparent: true,
+          opacity: 0.25
+        });
+        sunGroup.add(new THREE.Mesh(sunHaloGeo, sunHaloMat));
+
+        // Parallelle solstråle-linjer fra Solen mod Jorden
+        sunRaysGroup = new THREE.Group();
+        scene.add(sunRaysGroup);
+        const rayMat = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.22 });
+        const rayOffsets = [
+          [0, 1.8], [0, -1.8], [1.8, 0], [-1.8, 0], [0, 0]
+        ];
+        for (const [ox, oy] of rayOffsets) {
+          const pts = [
+            new THREE.Vector3(ox, oy, 3.5),
+            new THREE.Vector3(ox, oy, SUN_VISUAL_DIST + ORBIT_RADIUS * 1.1)
+          ];
+          const rGeo = new THREE.BufferGeometry().setFromPoints(pts);
+          sunRaysGroup.add(new THREE.Line(rGeo, rayMat));
+        }
+      }
+
+      // Beregn aktuelle 3D-positioner og fysisk formørkelsestilstand
+      function computePhysicsState() {
+        // Jordens vinkel omkring Solen:
+        // yearDay = 0 -> sunAngle = 0 (Solen er i retning +X, langs knudelinjen)
+        const sunAngle = (state.yearDay / YEAR_DAYS) * TWO_PI;
+        const sunDir = new THREE.Vector3(Math.cos(sunAngle), 0, Math.sin(sunAngle)).normalize();
+
+        // Månens fasevinkel i forhold til Solen:
+        // monthDay = 0 -> Nymåne (Månen er i samme retning som Solen set fra Jorden)
+        // monthDay = 14.765 -> Fuldmåne (Månen er modsat Solen)
+        const phaseAngle = (state.monthDay / SYNODIC_MONTH) * TWO_PI;
+
+        // Månens vinkel langs sin egen bane målt fra den opstigende knude (+X):
+        // Ved Nymåne (phaseAngle = 0) skal Månens længdegrad være sunAngle.
+        const moonOrbitAngle = sunAngle + phaseAngle;
+
+        // Roter Månens baneplan om X-aksen (knudelinjen) med banehældningen (tiltDeg)
+        const tiltRad = state.tiltDeg * DEG_TO_RAD;
+        moonOrbitGroup.rotation.x = tiltRad;
+
+        // Månens 3D-position i rummet:
+        // I lokal bane: x = R * cos(u), y = 0, z = -R * sin(u)
+        // Roteret om X med tiltRad:
+        // X = R * cos(u)
+        // Y = R * sin(u) * sin(tiltRad)
+        // Z = -R * sin(u) * cos(tiltRad)
+        // Vent: Lad os sikre at ved tiltRad = 0 ligger Månen i præcis samme XZ-retning som sunDir ved Nymåne!
+        // sunDir = (cos(sunAngle), 0, sin(sunAngle)).
+        // Så i lokal bane skal z være +R * sin(u) når tiltRad = 0!
+        // Hvis lokal position er (R * cos(u), 0, R * sin(u)), og vi roterer om X med -tiltRad:
+        // X = R * cos(u)
+        // Y = R * sin(u) * sin(tiltRad)
+        // Z = R * sin(u) * cos(tiltRad)
+        moonOrbitGroup.rotation.x = -tiltRad;
+
+        const moonPos = new THREE.Vector3(
+          ORBIT_RADIUS * Math.cos(moonOrbitAngle),
+          ORBIT_RADIUS * Math.sin(moonOrbitAngle) * Math.sin(tiltRad),
+          ORBIT_RADIUS * Math.sin(moonOrbitAngle) * Math.cos(tiltRad)
+        );
+
+        // Opdater 3D-objekternes placering
+        moonMesh.position.copy(moonPos);
+
+        // Lodret linje fra Månen til ekliptika (Y = 0)
+        const dropPositions = moonVerticalDropLine.geometry.attributes.position.array;
+        dropPositions[0] = moonPos.x;
+        dropPositions[1] = moonPos.y;
+        dropPositions[2] = moonPos.z;
+        dropPositions[3] = moonPos.x;
+        dropPositions[4] = 0;
+        dropPositions[5] = moonPos.z;
+        moonVerticalDropLine.geometry.attributes.position.needsUpdate = true;
+        moonProjectionDot.position.set(moonPos.x, 0, moonPos.z);
+
+        // Solens placering og retningslys
+        const sunPos = sunDir.clone().multiplyScalar(SUN_VISUAL_DIST);
+        sunGroup.position.copy(sunPos);
+        sunLight.position.copy(sunPos);
+
+        // Solstråler orienteres fra Solen mod Jorden
+        sunRaysGroup.position.copy(sunPos);
+        sunRaysGroup.lookAt(0, 0, 0);
+
+        // Jordens skyggekegle peger direkte VÆK fra Solen (-sunDir)
+        const antiSunDir = sunDir.clone().negate();
+        earthShadowGroup.position.set(0, 0, 0);
+        earthShadowGroup.lookAt(antiSunDir);
+
+        // Månens skyggekegle peger også direkte VÆK fra Solen (-sunDir)
+        moonShadowCone.position.copy(moonPos);
+        moonShadowCone.lookAt(moonPos.clone().add(antiSunDir));
+
+        // Beregn vinkelafvigelse (ekliptisk bredde) og afstand til skyggeakserne
+        const eclipticLatDeg = Math.asin(moonPos.y / ORBIT_RADIUS) * (180 / Math.PI);
+
+        // Vinkel mellem Månens retning og Solens retning (Nymåne-tjek)
+        const moonDir = moonPos.clone().normalize();
+        const dotSun = moonDir.dot(sunDir); // +1 ved perfekt solformørkelse, -1 ved perfekt måneformørkelse
+
+        // Afstand fra Månens skyggeakse til Jordens centrum (når Månen er på solsiden, dotSun > 0)
+        // Projektion af moonPos vinkelret på sunDir:
+        const perpDistToSunAxis = moonPos.clone().sub(sunDir.clone().multiplyScalar(moonPos.dot(sunDir))).length();
+
+        // Tjek om knudelinjen peger mod Solen (formørkelsessæson: inden for ca. ±18 dage fra knudepunkt)
+        const distFromNodeSeason1 = Math.min(state.yearDay, YEAR_DAYS - state.yearDay);
+        const distFromNodeSeason2 = Math.abs(state.yearDay - YEAR_DAYS / 2);
+        const inEclipseSeason = Math.min(distFromNodeSeason1, distFromNodeSeason2) <= 18;
+
+        // Bestem formørkelsestype
+        let eclipseType = 'none'; // 'solar-total', 'solar-partial', 'lunar-total', 'lunar-partial', 'none'
+        let eclipseSeverity = 0;  // 0 til 1 (1 = helt central)
+
+        if (dotSun > 0.85) {
+          // Nymåne-område (Månen er foran Jorden)
+          const totalThreshold = EARTH_RADIUS * 0.55;
+          const partialThreshold = EARTH_RADIUS + MOON_RADIUS * 0.85;
+          if (perpDistToSunAxis <= totalThreshold) {
+            eclipseType = 'solar-total';
+            eclipseSeverity = 1 - perpDistToSunAxis / totalThreshold;
+          } else if (perpDistToSunAxis <= partialThreshold) {
+            eclipseType = 'solar-partial';
+            eclipseSeverity = 1 - (perpDistToSunAxis - totalThreshold) / (partialThreshold - totalThreshold);
+          }
+        } else if (dotSun < -0.85) {
+          // Fuldmåne-område (Månen er bag Jorden)
+          const umbraRadiusAtMoon = EARTH_RADIUS * 0.76;
+          const penumbraRadiusAtMoon = EARTH_RADIUS * 1.38;
+          if (perpDistToSunAxis <= umbraRadiusAtMoon) {
+            eclipseType = 'lunar-total';
+            eclipseSeverity = 1 - perpDistToSunAxis / umbraRadiusAtMoon;
+          } else if (perpDistToSunAxis <= penumbraRadiusAtMoon) {
+            eclipseType = 'lunar-partial';
+            eclipseSeverity = 1 - (perpDistToSunAxis - umbraRadiusAtMoon) / (penumbraRadiusAtMoon - umbraRadiusAtMoon);
+          }
+        }
+
+        // Farv Månen rødlig (kobberrød Blodmåne) når den er i Jordens kerneskygge!
+        if (eclipseType === 'lunar-total') {
+          moonMesh.material.color.setHex(0xdc2626);
+          moonMesh.material.emissive.setHex(0x7f1d1d);
+          moonMesh.material.emissiveIntensity = 0.65;
+        } else if (eclipseType === 'lunar-partial') {
+          moonMesh.material.color.setHex(0xfca5a5);
+          moonMesh.material.emissive.setHex(0x450a0a);
+          moonMesh.material.emissiveIntensity = 0.25;
+        } else {
+          moonMesh.material.color.setHex(0xffffff);
+          moonMesh.material.emissive.setHex(0x000000);
+          moonMesh.material.emissiveIntensity = 0;
+        }
+
+        return {
+          sunPos,
+          moonPos,
+          antiSunDir,
+          phaseAngle,
+          eclipticLatDeg,
+          perpDistToSunAxis,
+          inEclipseSeason,
+          eclipseType,
+          eclipseSeverity
+        };
+      }
+
+      // Opdater dansk statuspanel og metrics
+      function updateStatusUI(phys) {
+        yearLabel.textContent = `Dag ${Math.round(state.yearDay)} / 365`;
+        monthLabel.textContent = `Dag ${state.monthDay.toFixed(1).replace('.', ',')} / 29,5`;
+
+        const latAbs = Math.abs(phys.eclipticLatDeg).toFixed(1).replace('.', ',');
+        const latDir = phys.eclipticLatDeg > 0.15 ? 'over ekliptika' : phys.eclipticLatDeg < -0.15 ? 'under ekliptika' : 'ved knude';
+        heightMetric.textContent = `${latAbs}° (${latDir})`;
+
+        // Månens fase-navn
+        const mDay = state.monthDay;
+        let phaseShort = 'Tiltagende';
+        if (mDay < 1.2 || mDay > 28.3) phaseShort = 'Nymåne';
+        else if (Math.abs(mDay - 7.38) < 1.3) phaseShort = '1. kvarter';
+        else if (Math.abs(mDay - 14.76) < 1.3) phaseShort = 'Fuldmåne';
+        else if (Math.abs(mDay - 22.15) < 1.3) phaseShort = 'Sidste kvarter';
+        else if (mDay > 14.76) phaseShort = 'Aftagende';
+
+        phaseYearMetric.textContent = `${phaseShort} • Dag ${Math.round(state.yearDay)}`;
+
+        // Formørkelsessæson-badge
+        if (state.tiltDeg === 0) {
+          seasonBadge.textContent = '0° hældning (altid sæson)';
+          seasonBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        } else if (phys.inEclipseSeason) {
+          seasonBadge.textContent = 'Formørkelsessæson aktiv';
+          seasonBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        } else {
+          seasonBadge.textContent = 'Uden for sæson';
+          seasonBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700';
+        }
+
+        // Statuskort efter formørkelsestype
+        if (phys.eclipseType === 'solar-total') {
+          statusBox.className = 'rounded-xl p-3.5 bg-amber-500/20 border border-amber-400/60 transition-colors';
+          statusDot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-ping shrink-0';
+          statusTitle.className = 'text-base sm:text-lg font-bold text-amber-200 leading-snug';
+          statusTitle.textContent = 'Total solformørkelse!';
+          statusDescription.textContent =
+            'Månen er i nymåne lige ved en måneknude, mens knudelinjen peger mod Solen. Månens kerneskygge (umbra) rammer Jorden, og Solens korona bliver synlig.';
+          previewTitle.textContent = 'Set fra Jorden: Solen formørkes';
+          previewSubtitle.textContent = 'Totalitetszonen';
+        } else if (phys.eclipseType === 'solar-partial') {
+          statusBox.className = 'rounded-xl p-3.5 bg-amber-500/15 border border-amber-400/40 transition-colors';
+          statusDot.className = 'w-3 h-3 rounded-full bg-amber-300 shrink-0';
+          statusTitle.className = 'text-base sm:text-lg font-bold text-amber-200 leading-snug';
+          statusTitle.textContent = 'Partiel solformørkelse';
+          statusDescription.textContent =
+            'Månen er tæt på knudelinjen ved nymåne, så den dækker en del af Solskiven, men passerer lidt over eller under den helt centrale linje.';
+          previewTitle.textContent = 'Set fra Jorden: Solen & Månen';
+          previewSubtitle.textContent = 'Delvis dækning';
+        } else if (phys.eclipseType === 'lunar-total') {
+          statusBox.className = 'rounded-xl p-3.5 bg-rose-500/20 border border-rose-400/60 transition-colors';
+          statusDot.className = 'w-3 h-3 rounded-full bg-rose-400 animate-ping shrink-0';
+          statusTitle.className = 'text-base sm:text-lg font-bold text-rose-200 leading-snug';
+          statusTitle.textContent = 'Total måneformørkelse (Blodmåne)!';
+          statusDescription.textContent =
+            'Fuldmånen passerer lige gennem Jordens kerneskygge (umbra) ved en måneknude. Sollys afbøjes gennem Jordens atmosfære og farver Månen kobberrød.';
+          previewTitle.textContent = 'Set fra Jorden: Månen i skygge';
+          previewSubtitle.textContent = 'Nattehimlen (Blodmåne)';
+        } else if (phys.eclipseType === 'lunar-partial') {
+          statusBox.className = 'rounded-xl p-3.5 bg-rose-500/15 border border-rose-400/40 transition-colors';
+          statusDot.className = 'w-3 h-3 rounded-full bg-rose-300 shrink-0';
+          statusTitle.className = 'text-base sm:text-lg font-bold text-rose-200 leading-snug';
+          statusTitle.textContent = 'Partiel måneformørkelse';
+          statusDescription.textContent =
+            'Månen strejfer kanten af Jordens skyggekegle tæt på en måneknude, så en del af fuldmånen formørkes.';
+          previewTitle.textContent = 'Set fra Jorden: Månen i skygge';
+          previewSubtitle.textContent = 'Nattehimlen';
+        } else {
+          statusBox.className = 'rounded-xl p-3.5 bg-slate-900/90 border border-slate-700/80 transition-colors';
+          statusDot.className = 'w-3 h-3 rounded-full bg-sky-400 shrink-0';
+          statusTitle.className = 'text-base sm:text-lg font-bold text-slate-100 leading-snug';
+          if (phaseShort === 'Nymåne') {
+            statusTitle.textContent = 'Nymåne – ingen solformørkelse';
+            statusDescription.textContent = `På grund af Månens banehældning ligger Månen ${latAbs}° ${latDir}. Dens skygge passerer derfor forbi Jorden ude i rummet.`;
+            previewTitle.textContent = 'Set fra Jorden: Nymåne forbi Solen';
+            previewSubtitle.textContent = 'Skyggen rammer forbi';
+          } else if (phaseShort === 'Fuldmåne') {
+            statusTitle.textContent = 'Fuldmåne – ingen måneformørkelse';
+            statusDescription.textContent = `Fuldmånen befinder sig ${latAbs}° ${latDir} og går derfor fri over eller under Jordens skyggekegle.`;
+            previewTitle.textContent = 'Set fra Jorden: Uforstyrret Fuldmåne';
+            previewSubtitle.textContent = 'Nattehimlen';
+          } else {
+            statusTitle.textContent = `Ingen formørkelse (${phaseShort})`;
+            statusDescription.textContent =
+              'Formørkelser kan kun ske ved Nymåne eller Fuldmåne, OG kun når Månen samtidig befinder sig tæt på en af de to måneknuder.';
+            previewTitle.textContent = 'Set fra Jorden: Aktuel månefase';
+            previewSubtitle.textContent = 'Nattehimlen';
+          }
+        }
+      }
+
+      // Tegn det sekundære 2D-observatørpreview ("Set fra Jorden")
+      function drawSkyPreview(phys) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = skyPreviewCanvas.parentElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          if (skyPreviewCanvas.width !== Math.floor(rect.width * dpr)) {
+            skyPreviewCanvas.width = Math.floor(rect.width * dpr);
+            skyPreviewCanvas.height = Math.floor(rect.height * dpr);
+          }
+        }
+        const w = rect.width || 300;
+        const h = rect.height || 176;
+        skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        skyCtx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const r = Math.min(w, h) * 0.25;
+
+        // Tjek om vi er tæt på Nymåne (vis Solen + Månens position i forhold til Solen)
+        // eller tæt på Fuldmåne / øvrige faser (vis Månen på nattehimlen + Jordens skyggekegle ved Fuldmåne)
+        const isNearNewMoon = phys.phaseAngle < 0.65 || phys.phaseAngle > TWO_PI - 0.65;
+
+        if (isNearNewMoon) {
+          // Dag/formørkelseshimmel
+          const isTotal = phys.eclipseType === 'solar-total';
+          skyCtx.fillStyle = isTotal ? '#050816' : '#0c2447';
+          skyCtx.fillRect(0, 0, w, h);
+
+          // Korona hvis total solformørkelse
+          if (isTotal) {
+            const corona = skyCtx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 2.1);
+            corona.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
+            corona.addColorStop(0.4, 'rgba(186, 230, 253, 0.25)');
+            corona.addColorStop(1, 'rgba(186, 230, 253, 0)');
+            skyCtx.fillStyle = corona;
+            skyCtx.beginPath();
+            skyCtx.arc(cx, cy, r * 2.1, 0, TWO_PI);
+            skyCtx.fill();
+          }
+
+          // Solens skive i midten
+          const sunGrad = skyCtx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+          sunGrad.addColorStop(0, '#fef9c3');
+          sunGrad.addColorStop(1, '#f59e0b');
+          skyCtx.fillStyle = sunGrad;
+          skyCtx.beginPath();
+          skyCtx.arc(cx, cy, r, 0, TWO_PI);
+          skyCtx.fill();
+
+          // Månens position forskudt horisontalt (fase) og vertikalt (ekliptisk bredde)
+          let signedPhase = phys.phaseAngle;
+          if (signedPhase > Math.PI) signedPhase -= TWO_PI;
+          const dx = (signedPhase / 0.35) * r * 1.4;
+          const dy = -(phys.eclipticLatDeg / 6.5) * r * 1.35;
+
+          // Månens mørke silhuet
+          skyCtx.fillStyle = '#090d16';
+          skyCtx.beginPath();
+          skyCtx.arc(cx + dx, cy + dy, r * 1.02, 0, TWO_PI);
+          skyCtx.fill();
+
+          skyCtx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          skyCtx.lineWidth = 1;
+          skyCtx.beginPath();
+          skyCtx.arc(cx + dx, cy + dy, r * 1.02, 0, TWO_PI);
+          skyCtx.stroke();
+
+          // Ekliptika-referencelinje
+          skyCtx.strokeStyle = 'rgba(34, 211, 238, 0.3)';
+          skyCtx.setLineDash([4, 4]);
+          skyCtx.beginPath();
+          skyCtx.moveTo(16, cy);
+          skyCtx.lineTo(w - 16, cy);
+          skyCtx.stroke();
+          skyCtx.setLineDash([]);
+        } else {
+          // Nattehimmel
+          skyCtx.fillStyle = '#040711';
+          skyCtx.fillRect(0, 0, w, h);
+
+          // Stjerner
+          skyCtx.fillStyle = 'rgba(226, 232, 240, 0.6)';
+          for (let i = 0; i < 24; i++) {
+            skyCtx.beginPath();
+            skyCtx.arc(((i * 67) % (w - 20)) + 10, ((i * 41) % (h - 20)) + 10, 1, 0, TWO_PI);
+            skyCtx.fill();
+          }
+
+          const isNearFullMoon = Math.abs(phys.phaseAngle - Math.PI) < 0.65;
+
+          if (isNearFullMoon) {
+            // Tegn Jordens skyggekegle (umbra-cirkel) i midten af ekliptika
+            const umbraR = r * 1.55;
+            skyCtx.fillStyle = 'rgba(127, 29, 29, 0.22)';
+            skyCtx.beginPath();
+            skyCtx.arc(cx, cy, umbraR, 0, TWO_PI);
+            skyCtx.fill();
+
+            skyCtx.strokeStyle = 'rgba(248, 113, 113, 0.45)';
+            skyCtx.setLineDash([4, 4]);
+            skyCtx.beginPath();
+            skyCtx.arc(cx, cy, umbraR, 0, TWO_PI);
+            skyCtx.stroke();
+            skyCtx.setLineDash([]);
+
+            skyCtx.fillStyle = 'rgba(248, 113, 113, 0.7)';
+            skyCtx.font = '10px Inter, sans-serif';
+            skyCtx.fillText('Jordens kerneskygge', cx - 48, cy + umbraR + 12);
+
+            // Månens forskydning gennem/forbi skyggen
+            const dx = ((phys.phaseAngle - Math.PI) / 0.35) * r * 1.4;
+            const dy = -(phys.eclipticLatDeg / 6.5) * r * 1.35;
+
+            const moonColor =
+              phys.eclipseType === 'lunar-total'
+                ? '#b91c1c'
+                : phys.eclipseType === 'lunar-partial'
+                ? '#f87171'
+                : '#f1f5f9';
+
+            skyCtx.fillStyle = moonColor;
+            skyCtx.beginPath();
+            skyCtx.arc(cx + dx, cy + dy, r * 0.72, 0, TWO_PI);
+            skyCtx.fill();
+          } else {
+            // Almindelig månefase-visning
+            const theta = phys.phaseAngle;
+            const isWaxing = theta <= Math.PI;
+            const rx = Math.abs(Math.cos(theta)) * r;
+
+            skyCtx.save();
+            skyCtx.beginPath();
+            skyCtx.arc(cx, cy, r, 0, TWO_PI);
+            skyCtx.clip();
+
+            skyCtx.fillStyle = '#1e293b';
+            skyCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+            skyCtx.beginPath();
+            if (isWaxing) {
+              skyCtx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false);
+              skyCtx.ellipse(cx, cy, rx, r, 0, Math.PI / 2, -Math.PI / 2, theta < Math.PI / 2);
+            } else {
+              skyCtx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, true);
+              skyCtx.ellipse(cx, cy, rx, r, 0, Math.PI / 2, -Math.PI / 2, theta < 1.5 * Math.PI);
+            }
+            skyCtx.closePath();
+            skyCtx.fillStyle = '#f1f5f9';
+            skyCtx.fill();
+            skyCtx.restore();
+          }
+        }
+      }
+
+      // Projicer 3D-koordinater til 2D HTML-etiketter
+      function projectLabel(el, worldVec, offsetY = -10) {
+        if (!state.showLabels) {
+          el.style.opacity = '0';
+          return;
+        }
+        const v = worldVec.clone().project(camera);
+        if (v.z > 1) {
+          el.style.opacity = '0';
+          return;
+        }
+        const width = threeContainer.clientWidth;
+        const height = threeContainer.clientHeight;
+        const x = (v.x * 0.5 + 0.5) * width;
+        const y = (-v.y * 0.5 + 0.5) * height + offsetY;
+
+        if (x < 10 || x > width - 10 || y < 38 || y > height - 24) {
+          el.style.opacity = '0';
+        } else {
+          el.style.opacity = '1';
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+        }
+      }
+
+      function update3DLabels(phys) {
+        projectLabel(labels.sun, phys.sunPos, -24);
+        projectLabel(labels.earth, new THREE.Vector3(0, EARTH_RADIUS, 0), -8);
+        projectLabel(labels.moon, phys.moonPos.clone().add(new THREE.Vector3(0, MOON_RADIUS, 0)), -8);
+        projectLabel(labels.ecliptic, new THREE.Vector3(0, 0, ORBIT_RADIUS * 1.25), -4);
+        projectLabel(labels.nodeAsc, new THREE.Vector3(ORBIT_RADIUS, 0.3, 0), -8);
+        projectLabel(labels.nodeDesc, new THREE.Vector3(-ORBIT_RADIUS, 0.3, 0), -8);
+        projectLabel(labels.nodeLine, new THREE.Vector3(ORBIT_RADIUS * 0.55, 0, 0), -6);
+        projectLabel(labels.umbra, phys.antiSunDir.clone().multiplyScalar(ORBIT_RADIUS * 0.85), -8);
+      }
+
+      // Opdater kamera-position blødt
+      function updateCamera() {
+        state.camTheta += (state.targetCamTheta - state.camTheta) * 0.14;
+        state.camPhi += (state.targetCamPhi - state.camPhi) * 0.14;
+        state.camRadius += (state.targetCamRadius - state.camRadius) * 0.14;
+
+        const sinPhi = Math.sin(state.camPhi);
+        camera.position.set(
+          state.camRadius * sinPhi * Math.cos(state.camTheta),
+          state.camRadius * Math.cos(state.camPhi),
+          state.camRadius * sinPhi * Math.sin(state.camTheta)
+        );
+        camera.lookAt(0, 0, 0);
+      }
+
+      // Animationsloop
+      function animate(timestamp) {
+        if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+        const dt = Math.min((timestamp - state.lastTimestamp) / 1000, 0.1);
+        state.lastTimestamp = timestamp;
+
+        // Jordens egenrotation
+        if (earthMesh) {
+          earthMesh.rotation.y += dt * 0.45;
+        }
+
+        // Hvis afspilning kører: Månen kredser om Jorden, og Jorden bevæger sig langsomt rundt om Solen
+        if (state.isPlaying) {
+          const monthDelta = dt * 3.8 * state.speed; // Ca. 7.7 sek per måned ved 1x
+          state.monthDay = (state.monthDay + monthDelta) % SYNODIC_MONTH;
+          state.yearDay = (state.yearDay + monthDelta) % YEAR_DAYS;
+
+          yearSlider.value = state.yearDay.toFixed(1);
+          monthSlider.value = state.monthDay.toFixed(2);
+        }
+
+        const phys = computePhysicsState();
+        updateStatusUI(phys);
+        drawSkyPreview(phys);
+        updateCamera();
+        update3DLabels(phys);
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      // Kamera-interaktion (Mus & Touch)
+      threeContainer.addEventListener('mousedown', (e) => {
+        state.isDragging = true;
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.lastPointerX;
+        const dy = e.clientY - state.lastPointerY;
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+
+        state.targetCamTheta += dx * 0.008;
+        state.targetCamPhi = Math.max(0.12, Math.min(Math.PI - 0.12, state.targetCamPhi - dy * 0.008));
+      });
+
+      window.addEventListener('mouseup', () => {
+        state.isDragging = false;
+      });
+
+      threeContainer.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          state.targetCamRadius = Math.max(12, Math.min(68, state.targetCamRadius + e.deltaY * 0.025));
+        },
+        { passive: false }
+      );
+
+      // Touch-rotation og pinch-zoom
+      threeContainer.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length === 1) {
+            state.isDragging = true;
+            state.lastPointerX = e.touches[0].clientX;
+            state.lastPointerY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            state.isDragging = false;
+            state.lastPinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        },
+        { passive: true }
+      );
+
+      threeContainer.addEventListener(
+        'touchmove',
+        (e) => {
+          if (e.touches.length === 1 && state.isDragging) {
+            e.preventDefault();
+            const dx = e.touches[0].clientX - state.lastPointerX;
+            const dy = e.touches[0].clientY - state.lastPointerY;
+            state.lastPointerX = e.touches[0].clientX;
+            state.lastPointerY = e.touches[0].clientY;
+
+            state.targetCamTheta += dx * 0.009;
+            state.targetCamPhi = Math.max(0.12, Math.min(Math.PI - 0.12, state.targetCamPhi - dy * 0.009));
+          } else if (e.touches.length === 2) {
+            e.preventDefault();
+            const dist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            const delta = state.lastPinchDist - dist;
+            state.lastPinchDist = dist;
+            state.targetCamRadius = Math.max(12, Math.min(68, state.targetCamRadius + delta * 0.06));
+          }
+        },
+        { passive: false }
+      );
+
+      threeContainer.addEventListener('touchend', () => {
+        state.isDragging = false;
+      });
+
+      // Kamerapresets
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cam-btn').forEach((b) => {
+            b.classList.remove('bg-sky-500', 'text-slate-950', 'font-semibold');
+            b.classList.add('text-slate-300', 'font-medium');
+          });
+          btn.classList.add('bg-sky-500', 'text-slate-950', 'font-semibold');
+          btn.classList.remove('text-slate-300', 'font-medium');
+
+          const mode = btn.dataset.cam;
+          if (mode === 'oblique') {
+            state.targetCamTheta = 0.55;
+            state.targetCamPhi = 1.12;
+            state.targetCamRadius = 27;
+          } else if (mode === 'side') {
+            // Lige i ekliptika-planet så banehældningen på 15° / 5.14° ses knivskarpt fra siden
+            state.targetCamTheta = Math.PI / 2;
+            state.targetCamPhi = Math.PI / 2;
+            state.targetCamRadius = 28;
+          } else if (mode === 'top') {
+            state.targetCamTheta = 0;
+            state.targetCamPhi = 0.14;
+            state.targetCamRadius = 31;
+          } else if (mode === 'solar') {
+            state.targetCamTheta = 0.85;
+            state.targetCamPhi = 0.95;
+            state.targetCamRadius = 54;
+          }
+        });
+      });
+
+      // Sliders
+      yearSlider.addEventListener('input', (e) => {
+        state.yearDay = parseFloat(e.target.value);
+      });
+
+      monthSlider.addEventListener('input', (e) => {
+        state.monthDay = parseFloat(e.target.value);
+      });
+
+      // Scenarie-knapper
+      function setPlaying(play) {
+        state.isPlaying = play;
+        if (play) {
+          playIcon.classList.add('hidden');
+          pauseIcon.classList.remove('hidden');
+          playLabel.textContent = 'Pause';
+        } else {
+          playIcon.classList.remove('hidden');
+          pauseIcon.classList.add('hidden');
+          playLabel.textContent = 'Afspil';
+        }
+      }
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setPlaying(false);
+          const preset = btn.dataset.preset;
+          if (preset === 'solar-eclipse') {
+            state.yearDay = 0;
+            state.monthDay = 0;
+          } else if (preset === 'lunar-eclipse') {
+            state.yearDay = 0;
+            state.monthDay = 14.765;
+          } else if (preset === 'no-solar') {
+            // 3 måneder senere (dag 91,25) peger knudelinjen vinkelret på Solen -> Nymåne er højt over ekliptika!
+            state.yearDay = 91.25;
+            state.monthDay = 0;
+          } else if (preset === 'no-lunar') {
+            // 3 måneder senere ved Fuldmåne -> Månen går langt under Jordens skyggekegle!
+            state.yearDay = 91.25;
+            state.monthDay = 14.765;
+          }
+          yearSlider.value = state.yearDay;
+          monthSlider.value = state.monthDay;
+        });
+      });
+
+      // Banehældning-knapper
+      document.querySelectorAll('.tilt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tiltDeg = parseFloat(btn.dataset.tilt);
+          document.querySelectorAll('.tilt-btn').forEach((b) => {
+            b.classList.remove('bg-sky-500', 'text-slate-950', 'font-semibold');
+            b.classList.add('text-slate-300', 'font-medium');
+          });
+          btn.classList.add('bg-sky-500', 'text-slate-950', 'font-semibold');
+          btn.classList.remove('text-slate-300', 'font-medium');
+
+          if (state.tiltDeg === 15) {
+            inclinationBadge.textContent = 'Banehældning: 15° (pædagogisk forstørret)';
+          } else if (state.tiltDeg === 5.14) {
+            inclinationBadge.textContent = 'Banehældning: 5,14° (virkelig vinkel)';
+          } else {
+            inclinationBadge.textContent = 'Banehældning: 0° (ingen hældning)';
+          }
+        });
+      });
+
+      // Afspil & hastighed
+      playPauseBtn.addEventListener('click', () => setPlaying(!state.isPlaying));
+
+      const speeds = [0.5, 1, 2.5];
+      speedToggleBtn.addEventListener('click', () => {
+        const idx = speeds.indexOf(state.speed);
+        state.speed = speeds[(idx + 1) % speeds.length];
+        speedToggleBtn.textContent = `${state.speed}x`;
+      });
+
+      // Etiket-toggle & teori-overlay
+      toggleLabels.addEventListener('change', (e) => {
+        state.showLabels = e.target.checked;
+      });
+
+      toggleHelpBtn.addEventListener('click', () => helpOverlay.classList.toggle('hidden'));
+      closeHelpBtn.addEventListener('click', () => helpOverlay.classList.add('hidden'));
+
+      // Download HTML-fil
+      downloadHtmlBtn.addEventListener('click', () => {
+        try {
+          const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'formoerkelser_3d.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+
+          toastMsg.classList.remove('opacity-0', 'translate-y-2');
+          setTimeout(() => {
+            toastMsg.classList.add('opacity-0', 'translate-y-2');
+          }, 3000);
+        } catch (err) {
+          console.error('Download-fejl:', err);
+        }
+      });
+
+      // Håndter vinduesændring
+      function onResize() {
+        if (!renderer || !camera) return;
+        const w = threeContainer.clientWidth;
+        const h = threeContainer.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+      }
+      window.addEventListener('resize', onResize);
+
+      // Start simulering
+      window.onload = function () {
+        initThreeScene();
+        onResize();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+
+</body></html>

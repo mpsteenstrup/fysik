@@ -111,7 +111,7 @@ $$
 
 ### Øvelse
 
-* Beregn den potentielle energi af en pony som er gået op på Himmelbjerget. Ponyens masse er $m=xx$ og højden af Himmelbjerget er $h= xx$.
+* Beregn den potentielle energi af en pony som er gået op på Himmelbjerget. Ponyens masse er $m=275\text{kg}$ og højden af Himmelbjerget er $h= 147\text{m}$.
 
 * Beregn den potentielle energi en fodbold tilføjes når den sparkes 20 meter op i luften. Bolden vejer $m=400$ gram ( husk at omregn til kg).
 
