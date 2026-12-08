@@ -119,7 +119,7 @@ Hvis vi skriver om på formlen for potentiel energi kan højden findes ved, $h =
 
 * $100$ gram chokolade indeholder ca. $627\text{kCal} = 2.589.000\text{J}$ energi. Beregn hvor langt op du kan komme, hvis du laver alt energien om til potentiel energi. 
 
-På Månen er tyngdeaccelerationen $g=1{,}62$
+På Månen er tyngdeaccelerationen $g=1{,}62\frac{\text{m}}{\text{s}^2}$
 
 * Hvor meget energi kræver det at løfte håndvægte med en masse på $20$kg, $1$ meter op, på Måne og på Jorden?
 
