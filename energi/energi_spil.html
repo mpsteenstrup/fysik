@@ -52,26 +52,31 @@
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen w-screen flex flex-col justify-between">
 
-    <!-- ØVERSTE HUD: Live Energimåler, Liv, Bane og Menu-knapper -->
+    <!-- ØVERSTE HUD: Live Energimåler, Liv, Boks-tæller, Bane og Menu-knapper -->
     <header class="w-full bg-slate-900/95 border-b border-slate-700/80 px-3 py-2 z-20 shadow-lg">
         <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
             
-            <!-- Venstre: Bane & Liv -->
-            <div class="flex items-center gap-3">
+            <!-- Venstre: Bane, Liv & Boks-tæller for den aktuelle bane -->
+            <div class="flex items-center gap-2.5 sm:gap-3">
                 <button onclick="openStartMenu()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-600 transition flex items-center gap-1" title="Skift bane eller se oversigt">
                     <span>🏠</span>
                     <span class="hidden sm:inline">Menu</span>
                 </button>
                 <div>
                     <div id="hud-level-name" class="text-xs sm:text-sm font-bold text-amber-400">Bane 1: Højdedraget</div>
-                    <div class="flex items-center gap-1 text-sm" id="hud-lives" aria-label="Liv">
-                        ❤️❤️❤️
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <div class="flex items-center gap-0.5 text-sm" id="hud-lives" aria-label="Liv">
+                            ❤️❤️❤️
+                        </div>
+                        <span id="hud-boxes-badge" class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors">
+                            ❓ Bokse: 0 / 7
+                        </span>
                     </div>
                 </div>
             </div>
 
             <!-- Midten: LIVE ENERGIMÅLER (E_pot, E_kin og E_mek) -->
-            <div class="flex-1 min-w-[240px] max-w-xl bg-slate-950/90 border border-slate-700 rounded-xl p-2 shadow-inner">
+            <div class="flex-1 min-w-[230px] max-w-xl bg-slate-950/90 border border-slate-700 rounded-xl p-2 shadow-inner">
                 <div class="flex justify-between items-center text-[11px] sm:text-xs font-semibold mb-1">
                     <span class="text-sky-400 flex items-center gap-1">
                         <span class="inline-block w-2.5 h-2.5 rounded-sm bg-sky-500"></span>
@@ -105,10 +110,10 @@
                 </div>
             </div>
 
-            <!-- Højre: Point, Spørgsmål & Fysik-note -->
+            <!-- Højre: Samlet fremgang & Fysik-note -->
             <div class="flex items-center gap-2">
                 <div class="hidden md:flex flex-col items-end mr-1">
-                    <span class="text-[11px] text-slate-400">Forståelse</span>
+                    <span class="text-[11px] text-slate-400">Samlet træning</span>
                     <span id="hud-progress" class="text-xs font-bold text-emerald-400">0 / 21 spørgsmål</span>
                 </div>
                 <button onclick="togglePhysicsNote()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition flex items-center gap-1.5">
@@ -123,11 +128,22 @@
     <main class="relative flex-1 w-full overflow-hidden bg-slate-900">
         <canvas id="gameCanvas"></canvas>
 
+        <!-- Tydelig advarselsboks når spilleren rører et låst mål -->
+        <div id="locked-goal-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-20 bg-rose-950/95 border-2 border-rose-500 text-white px-4 py-3 rounded-2xl shadow-2xl max-w-md w-[92%] text-center backdrop-blur-sm">
+            <div class="font-extrabold text-rose-300 text-sm sm:text-base flex items-center justify-center gap-2">
+                <span>🔒</span>
+                <span>MÅLET ER LÅST!</span>
+            </div>
+            <p id="locked-goal-text" class="text-xs sm:text-sm text-slate-100 mt-1">
+                Du mangler stadig 2 ?-bokse på denne bane &ndash; gå tilbage og tag dem alle!
+            </p>
+        </div>
+
         <!-- Diskret hjælpebjælke i bunden af skærmen (Desktop) -->
         <div class="hidden md:flex absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-950/75 backdrop-blur-sm border border-slate-700/70 px-4 py-1.5 rounded-full text-xs text-slate-300 gap-4 pointer-events-none">
             <span>⬅️ ➡️ / <strong>A D</strong> : Løb</span>
             <span>⬆️ / <strong>W</strong> / <strong>Mellemrum</strong> : Hop</span>
-            <span>❓ Hop op i bokse for fysik-spørgsmål (forkert svar koster 1 liv!)</span>
+            <span>❓ Tag <strong>alle ?-bokse</strong> for at låse målet op (forkert svar koster 1 liv!)</span>
             <span>👾 Hop ovenpå fjender</span>
         </div>
 
@@ -154,7 +170,7 @@
                     SUPER FYSIK:<br>ENERGIJAGTEN
                 </h1>
                 <p class="text-slate-300 text-sm sm:text-base max-w-lg mx-auto">
-                    Hop rundt, brug fjedre og power-ups, og hold øje med den levende energimåler i toppen! Svar rigtigt på spørgsmålene &ndash; <strong>et forkert svar koster 1 liv</strong>, og mister du alle 3 liv, starter du forfra!
+                    Hop rundt, brug fjedre og power-ups, og hold øje med energimåleren i toppen! Du skal åbne <strong>alle ?-bokse</strong> på banen for at låse målet op &ndash; og <strong>et forkert svar koster 1 liv</strong>!
                 </p>
             </div>
 
@@ -697,6 +713,24 @@
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
                     osc.start(now);
                     osc.stop(now + 0.35);
+                } else if (type === 'unlock') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.08);
+                    osc.frequency.setValueAtTime(659.25, now + 0.16);
+                    osc.frequency.setValueAtTime(880, now + 0.24);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                } else if (type === 'locked') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.setValueAtTime(120, now + 0.1);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.start(now);
+                    osc.stop(now + 0.24);
                 } else if (type === 'wrong') {
                     osc.type = 'sawtooth';
                     osc.frequency.setValueAtTime(180, now);
@@ -758,7 +792,11 @@
             questionMode: 'box', // 'box' eller 'revive'
             questionAttemptedWrong: false,
             questionResolved: false,
-            pendingNextQuestionIndex: 0
+            pendingNextQuestionIndex: 0,
+            // Låst mål-feedback og retningspil mod oversete ?-bokse
+            goalUnlockedCelebrated: false,
+            lockedBannerTimer: 0,
+            showMissedBoxArrow: false
         };
 
         // Spillerobjekt
@@ -821,12 +859,13 @@
         /**
          * Bygger en af de 3 baner med lang opvarmningsstrækning før første spørgsmål,
          * fjedre (trampoliner), skrøbelige blokke og god afstand mellem ?-bokse.
+         * Alle ?-bokse er placeret, så de altid kan nås uden særskilte power-ups.
          */
         function buildLevel(index) {
             const gY = gameState.groundY;
 
             if (index === 0) {
-                // BANE 1: Højdedraget (Længde 6000px, første ?-boks først ved x = 1660)
+                // BANE 1: Højdedraget (7 ?-bokse)
                 return {
                     name: "Bane 1: Højdedraget",
                     theme: "earth",
@@ -854,7 +893,7 @@
                         { x: 910, y: gY - 105, w: 160, h: 24 },
                         { x: 1380, y: gY - 280, w: 220, h: 24, label: "Trampolin-top!" },
 
-                        // --- SPØRGSMÅLS- & FYSIKZONE (god afstand mellem ?-bokse) ---
+                        // --- SPØRGSMÅLS- & FYSIKZONE ---
                         { x: 1880, y: gY - 110, w: 180, h: 24 },
                         { x: 2240, y: gY - 120, w: 180, h: 24 },
                         { x: 2680, y: gY - 110, w: 140, h: 24 },
@@ -866,13 +905,13 @@
                         { x: 4840, y: gY - 280, w: 220, h: 24 }
                     ],
                     boxes: [
-                        { x: 1660, y: gY - 140, w: 38, h: 38, hit: false, qId: 1 },
-                        { x: 2310, y: gY - 250, w: 38, h: 38, hit: false, qId: 2 },
-                        { x: 2860, y: gY - 240, w: 38, h: 38, hit: false, qId: 3 },
-                        { x: 3550, y: gY - 140, w: 38, h: 38, hit: false, qId: 4 },
-                        { x: 4160, y: gY - 140, w: 38, h: 38, hit: false, qId: 5 },
-                        { x: 4930, y: gY - 400, w: 38, h: 38, hit: false, qId: 6 },
-                        { x: 5420, y: gY - 140, w: 38, h: 38, hit: false, qId: 7 }
+                        { x: 1660, y: gY - 135, w: 38, h: 38, hit: false, qId: 1 },
+                        { x: 2310, y: gY - 245, w: 38, h: 38, hit: false, qId: 2 },
+                        { x: 2860, y: gY - 235, w: 38, h: 38, hit: false, qId: 3 },
+                        { x: 3550, y: gY - 135, w: 38, h: 38, hit: false, qId: 4 },
+                        { x: 4160, y: gY - 135, w: 38, h: 38, hit: false, qId: 5 },
+                        { x: 4930, y: gY - 395, w: 38, h: 38, hit: false, qId: 6 },
+                        { x: 5420, y: gY - 135, w: 38, h: 38, hit: false, qId: 7 }
                     ],
                     powerups: [
                         { x: 1140, y: gY - 45, w: 32, h: 32, type: 'heavy', collected: false, label: "Tung rygsæk (2×m)" },
@@ -898,7 +937,7 @@
                     goal: { x: 5750, y: gY - 180, w: 50, h: 180 }
                 };
             } else if (index === 1) {
-                // BANE 2: Fart-dalen (Længde 6300px)
+                // BANE 2: Fart-dalen (7 ?-bokse)
                 return {
                     name: "Bane 2: Fart-dalen",
                     theme: "sunset",
@@ -936,13 +975,13 @@
                         { x: 5120, y: gY - 220, w: 260, h: 24 }
                     ],
                     boxes: [
-                        { x: 1850, y: gY - 140, w: 38, h: 38, hit: false, qId: 8 },
-                        { x: 2400, y: gY - 250, w: 38, h: 38, hit: false, qId: 9 },
-                        { x: 3190, y: gY - 240, w: 38, h: 38, hit: false, qId: 10 },
-                        { x: 3830, y: gY - 390, w: 38, h: 38, hit: false, qId: 11 },
-                        { x: 4540, y: gY - 140, w: 38, h: 38, hit: false, qId: 12 },
-                        { x: 5230, y: gY - 340, w: 38, h: 38, hit: false, qId: 13 },
-                        { x: 5750, y: gY - 140, w: 38, h: 38, hit: false, qId: 14 }
+                        { x: 1850, y: gY - 135, w: 38, h: 38, hit: false, qId: 8 },
+                        { x: 2330, y: gY - 245, w: 38, h: 38, hit: false, qId: 9 },
+                        { x: 3190, y: gY - 235, w: 38, h: 38, hit: false, qId: 10 },
+                        { x: 3830, y: gY - 385, w: 38, h: 38, hit: false, qId: 11 },
+                        { x: 4540, y: gY - 135, w: 38, h: 38, hit: false, qId: 12 },
+                        { x: 5230, y: gY - 335, w: 38, h: 38, hit: false, qId: 13 },
+                        { x: 5750, y: gY - 135, w: 38, h: 38, hit: false, qId: 14 }
                     ],
                     powerups: [
                         { x: 340, y: gY - 140, w: 32, h: 32, type: 'turbo', collected: false, label: "Turbo-sko (1,75×v)" },
@@ -966,7 +1005,7 @@
                     goal: { x: 6040, y: gY - 180, w: 50, h: 180 }
                 };
             } else {
-                // BANE 3: Måne-ekspeditionen (Længde 6600px)
+                // BANE 3: Måne-ekspeditionen (7 ?-bokse inkl. Slut-boss boks)
                 return {
                     name: "Bane 3: Måne-ekspeditionen",
                     theme: "moon",
@@ -1003,13 +1042,13 @@
                         { x: 5420, y: gY - 160, w: 240, h: 24 }
                     ],
                     boxes: [
-                        { x: 1960, y: gY - 150, w: 38, h: 38, hit: false, qId: 16 },
-                        { x: 2720, y: gY - 460, w: 38, h: 38, hit: false, qId: 15 },
-                        { x: 3320, y: gY - 150, w: 38, h: 38, hit: false, qId: 17 },
-                        { x: 4300, y: gY - 410, w: 38, h: 38, hit: false, qId: 18 },
-                        { x: 4800, y: gY - 150, w: 38, h: 38, hit: false, qId: 19 },
-                        { x: 5520, y: gY - 280, w: 38, h: 38, hit: false, qId: 20 },
-                        { x: 6080, y: gY - 150, w: 46, h: 46, hit: false, qId: 21, isBoss: true }
+                        { x: 2020, y: gY - 145, w: 38, h: 38, hit: false, qId: 16 },
+                        { x: 2720, y: gY - 455, w: 38, h: 38, hit: false, qId: 15 },
+                        { x: 3320, y: gY - 145, w: 38, h: 38, hit: false, qId: 17 },
+                        { x: 4300, y: gY - 405, w: 38, h: 38, hit: false, qId: 18 },
+                        { x: 4800, y: gY - 145, w: 38, h: 38, hit: false, qId: 19 },
+                        { x: 5520, y: gY - 275, w: 38, h: 38, hit: false, qId: 20 },
+                        { x: 6080, y: gY - 145, w: 46, h: 46, hit: false, qId: 21, isBoss: true }
                     ],
                     powerups: [
                         { x: 1320, y: gY - 215, w: 32, h: 32, type: 'turbo', collected: false, label: "Måne-boost" },
@@ -1049,6 +1088,27 @@
             return list;
         }
 
+        // Hjælpefunktioner til status på banens ?-bokse
+        function getLevelBoxStats() {
+            const total = levelData.boxes ? levelData.boxes.length : 0;
+            const opened = levelData.boxes ? levelData.boxes.filter(b => b.hit).length : 0;
+            const remaining = Math.max(0, total - opened);
+            return { total, opened, remaining, allOpened: remaining === 0 && total > 0 };
+        }
+
+        function updateLevelBoxesHUD() {
+            const badge = document.getElementById('hud-boxes-badge');
+            if (!badge) return;
+            const { total, opened, allOpened } = getLevelBoxStats();
+            if (allOpened) {
+                badge.className = "bg-emerald-500/20 text-emerald-300 border border-emerald-400/60 px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors";
+                badge.textContent = `✅ Bokse: ${opened} / ${total}`;
+            } else {
+                badge.className = "bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors";
+                badge.textContent = `❓ Bokse: ${opened} / ${total}`;
+            }
+        }
+
         // =========================================================================
         // 4. KONTROL, START OG SKÆRMTILPASNING
         // =========================================================================
@@ -1084,9 +1144,14 @@
             gameState.running = true;
             gameState.paused = false;
             gameState.cameraX = 0;
+            gameState.goalUnlockedCelebrated = false;
+            gameState.lockedBannerTimer = 0;
+            gameState.showMissedBoxArrow = false;
             particles = [];
             floatingTexts = [];
             screenShake = 0;
+
+            document.getElementById('locked-goal-banner').classList.add('hidden');
 
             resizeCanvas();
             levelData = buildLevel(index);
@@ -1106,6 +1171,7 @@
 
             document.getElementById('hud-level-name').textContent = levelData.name;
             updateLivesDisplay();
+            updateLevelBoxesHUD();
             updateMasteryHUD();
 
             document.getElementById('start-modal').classList.add('hidden');
@@ -1347,13 +1413,27 @@
                 player.vy = 0;
                 player.invulnerableTimer = 110;
             }
+
+            // Tjek om alle ?-bokse på banen nu er åbnet, og giv en festlig oplåsnings-effekt!
+            const boxStats = getLevelBoxStats();
+            if (boxStats.allOpened && !gameState.goalUnlockedCelebrated) {
+                gameState.goalUnlockedCelebrated = true;
+                gameState.showMissedBoxArrow = false;
+                gameState.lockedBannerTimer = 0;
+                document.getElementById('locked-goal-banner').classList.add('hidden');
+                playSound('unlock');
+                spawnDustParticles(player.x + player.w / 2, player.y, '#10b981', 18);
+                spawnDustParticles(levelData.goal.x + 25, levelData.goal.y + 80, '#10b981', 24);
+                spawnFloatingText(player.x + player.w / 2, player.y - 24, "🔓 ALLE BOKSE TAGET! MÅLET ER ÅBENT!", "#34d399");
+            }
+
             gameState.paused = false;
         }
 
         function handlePlayerHazard() {
             if (player.invulnerableTimer > 0) return;
 
-            // Find et spørgsmål til rednings-udfordringen (svarer man rigtigt, beholder man livet; svarer man forkert, mister man 1 liv!)
+            // Find et spørgsmål til rednings-udfordringen
             const unanswered = QUESTIONS.filter(q => !gameState.answeredIds.has(q.id));
             const pool = unanswered.length > 0 ? unanswered : QUESTIONS;
             const qObj = pool[gameState.pendingNextQuestionIndex % pool.length];
@@ -1412,7 +1492,7 @@
 
         function spawnFloatingText(x, y, text, color) {
             floatingTexts.push({
-                x, y, text, color, life: 45
+                x, y, text, color, life: 55
             });
         }
 
@@ -1424,6 +1504,14 @@
 
             if (screenShake > 0) screenShake--;
 
+            // Nedtælling af låst mål-advarselsboks
+            if (gameState.lockedBannerTimer > 0) {
+                gameState.lockedBannerTimer--;
+                if (gameState.lockedBannerTimer === 0) {
+                    document.getElementById('locked-goal-banner').classList.add('hidden');
+                }
+            }
+
             particles.forEach(p => {
                 p.x += p.vx;
                 p.y += p.vy;
@@ -1433,7 +1521,7 @@
             particles = particles.filter(p => p.life > 0);
 
             floatingTexts.forEach(ft => {
-                ft.y -= 0.9;
+                ft.y -= 0.85;
                 ft.life--;
             });
             floatingTexts = floatingTexts.filter(ft => ft.life > 0);
@@ -1596,6 +1684,7 @@
                         player.vy = 2;
                         playSound('box');
                         box.hit = true;
+                        updateLevelBoxesHUD();
                         const qObj = QUESTIONS.find(q => q.id === box.qId) || QUESTIONS[0];
                         triggerQuestion(qObj, 'box');
                     } else if (player.vy >= 0 && prevY + player.h <= box.y + 10) {
@@ -1662,12 +1751,43 @@
                 handlePlayerHazard();
             }
 
-            // Målflag nået!
-            if (rectsOverlap(player, levelData.goal)) {
-                playSound('correct');
-                gameState.running = false;
-                openSummaryModal(true);
-                return;
+            // Målflag: Kræver at ALLE ?-bokse på banen er åbnet!
+            const goalHitbox = {
+                x: levelData.goal.x - 10,
+                y: levelData.goal.y,
+                w: levelData.goal.w + 25,
+                h: levelData.goal.h
+            };
+            if (rectsOverlap(player, goalHitbox)) {
+                const boxStats = getLevelBoxStats();
+                if (boxStats.allOpened) {
+                    playSound('correct');
+                    gameState.running = false;
+                    document.getElementById('locked-goal-banner').classList.add('hidden');
+                    openSummaryModal(true);
+                    return;
+                } else {
+                    // Målet er låst! Giv tydelig besked og vis retningspil mod nærmeste oversete ?-boks
+                    if (gameState.lockedBannerTimer <= 0) {
+                        playSound('locked');
+                        screenShake = 5;
+                        spawnDustParticles(levelData.goal.x + 15, player.y + player.h / 2, '#f43f5e', 10);
+                    }
+                    gameState.lockedBannerTimer = 210;
+                    gameState.showMissedBoxArrow = true;
+
+                    const bannerEl = document.getElementById('locked-goal-banner');
+                    const textEl = document.getElementById('locked-goal-text');
+                    const boksOrd = boxStats.remaining === 1 ? "1 ?-boks" : `${boxStats.remaining} ?-bokse`;
+                    textEl.textContent = `Du mangler stadig ${boksOrd} på denne bane – følg pilen tilbage og tag dem alle!`;
+                    bannerEl.classList.remove('hidden');
+
+                    // Skub spilleren blødt tilbage foran barrieren, så man ikke sidder fast
+                    if (player.x + player.w > levelData.goal.x - 12) {
+                        player.x = levelData.goal.x - 12 - player.w;
+                        player.vx = -2.5;
+                    }
+                }
             }
 
             // Kamera følger spilleren blødt
@@ -1875,8 +1995,16 @@
                 ctx.textAlign = 'left';
             });
 
-            // Spørgsmålsbokse
+            // Spørgsmålsbokse (med ekstra lysende glød på uåbnede bokse)
             levelData.boxes.forEach(box => {
+                if (!box.hit) {
+                    const glowSize = 4 + Math.sin(Date.now() / 200) * 2;
+                    ctx.fillStyle = box.isBoss ? 'rgba(239, 68, 68, 0.25)' : 'rgba(245, 158, 11, 0.25)';
+                    ctx.beginPath();
+                    ctx.roundRect(box.x - glowSize, box.y - glowSize, box.w + glowSize * 2, box.h + glowSize * 2, 10);
+                    ctx.fill();
+                }
+
                 ctx.fillStyle = box.hit ? '#64748b' : (box.isBoss ? '#ef4444' : '#f59e0b');
                 ctx.beginPath();
                 ctx.roundRect(box.x, box.y, box.w, box.h, 7);
@@ -1915,21 +2043,8 @@
                 ctx.textAlign = 'left';
             });
 
-            // Målflag
-            const goal = levelData.goal;
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillRect(goal.x + 10, goal.y, 6, goal.h);
-            ctx.fillStyle = '#10b981';
-            ctx.beginPath();
-            ctx.moveTo(goal.x + 16, goal.y + 8);
-            ctx.lineTo(goal.x + 68, goal.y + 28);
-            ctx.lineTo(goal.x + 16, goal.y + 48);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = '#6ee7b7';
-            ctx.font = 'bold 12px Inter, sans-serif';
-            ctx.fillText('MÅL', goal.x + 4, goal.y - 8);
+            // Målflag & Låst/Åben energibarriere
+            drawGoalWithLockStatus();
 
             drawPlayer();
 
@@ -1947,6 +2062,155 @@
                 ctx.fillText(ft.text, ft.x, ft.y);
             });
             ctx.textAlign = 'left';
+
+            ctx.restore();
+
+            // Tegn retningspil i skærmkanten mod nærmeste oversete ?-boks hvis spilleren har ramt låst mål
+            drawMissedBoxIndicator();
+        }
+
+        function drawGoalWithLockStatus() {
+            const goal = levelData.goal;
+            const boxStats = getLevelBoxStats();
+            const isLocked = !boxStats.allOpened;
+
+            // Flagstang
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(goal.x + 10, goal.y, 6, goal.h);
+
+            // Flagets farve (Rød/Låst vs. Grøn/Åben)
+            ctx.fillStyle = isLocked ? '#ef4444' : '#10b981';
+            ctx.beginPath();
+            ctx.moveTo(goal.x + 16, goal.y + 8);
+            ctx.lineTo(goal.x + 72, goal.y + 28);
+            ctx.lineTo(goal.x + 16, goal.y + 48);
+            ctx.closePath();
+            ctx.fill();
+
+            if (isLocked) {
+                // Pulserende rød energibarriere foran målstregen
+                const barrierAlpha = 0.28 + Math.sin(Date.now() / 160) * 0.14;
+                ctx.fillStyle = `rgba(244, 63, 94, ${barrierAlpha})`;
+                ctx.beginPath();
+                ctx.roundRect(goal.x - 10, goal.y - 6, 44, goal.h + 6, 8);
+                ctx.fill();
+
+                ctx.strokeStyle = '#fb7185';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([6, 4]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Tydeligt statusskilt over målet
+                const labelText = `🔒 LÅST: Mangler ${boxStats.remaining} ?-bokse`;
+                ctx.font = 'bold 12px Inter, sans-serif';
+                const textW = ctx.measureText(labelText).width + 20;
+                const pillX = goal.x + 13 - textW / 2;
+                const pillY = goal.y - 38;
+
+                ctx.fillStyle = 'rgba(136, 19, 55, 0.95)';
+                ctx.beginPath();
+                ctx.roundRect(pillX, pillY, textW, 26, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#fb7185';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffe4e6';
+                ctx.textAlign = 'center';
+                ctx.fillText(labelText, goal.x + 13, pillY + 17);
+                ctx.textAlign = 'left';
+            } else {
+                // Grøn oplåst aura og skilt
+                const openAlpha = 0.18 + Math.sin(Date.now() / 200) * 0.08;
+                ctx.fillStyle = `rgba(16, 185, 129, ${openAlpha})`;
+                ctx.beginPath();
+                ctx.roundRect(goal.x - 8, goal.y - 4, 42, goal.h + 4, 8);
+                ctx.fill();
+
+                const labelText = "🔓 MÅL ÅBENT!";
+                ctx.font = 'bold 12px Inter, sans-serif';
+                const textW = ctx.measureText(labelText).width + 20;
+                const pillX = goal.x + 13 - textW / 2;
+                const pillY = goal.y - 38;
+
+                ctx.fillStyle = 'rgba(6, 78, 59, 0.95)';
+                ctx.beginPath();
+                ctx.roundRect(pillX, pillY, textW, 26, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#a7f3d0';
+                ctx.textAlign = 'center';
+                ctx.fillText(labelText, goal.x + 13, pillY + 17);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function drawMissedBoxIndicator() {
+            const boxStats = getLevelBoxStats();
+            if (boxStats.allOpened || !gameState.showMissedBoxArrow) return;
+
+            // Find den nærmeste uåbnede ?-boks
+            const remainingBoxes = levelData.boxes.filter(b => !b.hit);
+            if (remainingBoxes.length === 0) return;
+
+            let nearest = remainingBoxes[0];
+            let minDist = Math.abs(player.x - nearest.x);
+            remainingBoxes.forEach(b => {
+                const d = Math.abs(player.x - b.x);
+                if (d < minDist) {
+                    minDist = d;
+                    nearest = b;
+                }
+            });
+
+            const screenX = nearest.x - gameState.cameraX;
+            const bounce = Math.sin(Date.now() / 160) * 5;
+            ctx.save();
+
+            if (screenX < 20) {
+                // Peger mod venstre
+                const pillX = 18 + bounce;
+                const pillY = canvas.height * 0.45;
+                ctx.fillStyle = 'rgba(245, 158, 11, 0.95)';
+                ctx.beginPath();
+                ctx.roundRect(pillX, pillY, 175, 34, 10);
+                ctx.fill();
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 12px Inter, sans-serif';
+                ctx.fillText('⬅️ Overset ?-boks her!', pillX + 14, pillY + 21);
+            } else if (screenX > canvas.width - 40) {
+                // Peger mod højre
+                const pillX = canvas.width - 193 - bounce;
+                const pillY = canvas.height * 0.45;
+                ctx.fillStyle = 'rgba(245, 158, 11, 0.95)';
+                ctx.beginPath();
+                ctx.roundRect(pillX, pillY, 175, 34, 10);
+                ctx.fill();
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 12px Inter, sans-serif';
+                ctx.fillText('Overset ?-boks her! ➡️', pillX + 14, pillY + 21);
+            } else {
+                // Boksen er synlig på skærmen -> tegn en pulserende pil direkte over den
+                const arrowX = screenX + nearest.w / 2;
+                const arrowY = nearest.y - 22 + bounce;
+                ctx.fillStyle = '#facc15';
+                ctx.font = 'bold 20px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('⬇️', arrowX, arrowY);
+                ctx.textAlign = 'left';
+            }
 
             ctx.restore();
         }
@@ -2098,7 +2362,7 @@
             if (levelCompleted) {
                 emojiEl.textContent = "🎉";
                 titleEl.textContent = `${levelData.name} gennemført!`;
-                subEl.textContent = "Flot klaret! Her er din aktuelle status på læringsmålene i Fysik C:";
+                subEl.textContent = "Flot klaret – du åbnede alle ?-bokse! Her er din aktuelle status på læringsmålene i Fysik C:";
                 nextBtn.classList.remove('hidden');
             } else {
                 emojiEl.textContent = "🏆";
@@ -2149,6 +2413,7 @@
         window.onload = function () {
             resizeCanvas();
             levelData = buildLevel(0);
+            updateLevelBoxesHUD();
             updateMasteryHUD();
             gameLoop();
         };
