@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super Fysik: Energijagten (Fysik C)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            touch-action: none;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.5);
+            border-radius: 999px;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.4); }
+            50% { box-shadow: 0 0 24px rgba(250, 204, 21, 0.8); }
+        }
+        .glow-btn {
+            animation: pulseGlow 2.2s infinite;
+        }
+        @keyframes heartShake {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.3) rotate(-8deg); }
+            75% { transform: scale(1.3) rotate(8deg); }
+        }
+        .heart-lost {
+            animation: heartShake 0.45s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen w-screen flex flex-col justify-between">
+
+    <!-- ØVERSTE HUD: Live Energimåler, Liv, Bane og Menu-knapper -->
+    <header class="w-full bg-slate-900/95 border-b border-slate-700/80 px-3 py-2 z-20 shadow-lg">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- Venstre: Bane & Liv -->
+            <div class="flex items-center gap-3">
+                <button onclick="openStartMenu()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-600 transition flex items-center gap-1" title="Skift bane eller se oversigt">
+                    <span>🏠</span>
+                    <span class="hidden sm:inline">Menu</span>
+                </button>
+                <div>
+                    <div id="hud-level-name" class="text-xs sm:text-sm font-bold text-amber-400">Bane 1: Højdedraget</div>
+                    <div class="flex items-center gap-1 text-sm" id="hud-lives" aria-label="Liv">
+                        ❤️❤️❤️
+                    </div>
+                </div>
+            </div>
+
+            <!-- Midten: LIVE ENERGIMÅLER (E_pot, E_kin og E_mek) -->
+            <div class="flex-1 min-w-[240px] max-w-xl bg-slate-950/90 border border-slate-700 rounded-xl p-2 shadow-inner">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-semibold mb-1">
+                    <span class="text-sky-400 flex items-center gap-1">
+                        <span class="inline-block w-2.5 h-2.5 rounded-sm bg-sky-500"></span>
+                        E<sub>pot</sub> (h = <span id="val-h">0,0</span> m)
+                    </span>
+                    <span class="text-emerald-400 font-bold">
+                        E<sub>mek</sub> = E<sub>pot</sub> + E<sub>kin</sub>
+                    </span>
+                    <span class="text-amber-400 flex items-center gap-1">
+                        <span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400"></span>
+                        E<sub>kin</sub> (v = <span id="val-v">0,0</span> m/s)
+                    </span>
+                </div>
+
+                <!-- Stablet søjlediagram der viser omdannelse mellem E_pot og E_kin -->
+                <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden flex relative border border-slate-700">
+                    <div id="bar-epot" class="h-full bg-gradient-to-r from-sky-600 to-sky-400 transition-all duration-75" style="width: 0%;"></div>
+                    <div id="bar-ekin" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-75" style="width: 0%;"></div>
+                    <!-- Markør for total mekanisk energi -->
+                    <div id="bar-emech-marker" class="absolute top-0 bottom-0 w-1 bg-emerald-400 shadow-[0_0_6px_#34d399] transition-all duration-75" style="left: 0%;"></div>
+                </div>
+
+                <!-- Fysiske tilstandsparametre (m og g) -->
+                <div class="flex justify-between items-center text-[10px] sm:text-xs text-slate-300 mt-1">
+                    <span class="flex items-center gap-1.5">
+                        Masse (m): <strong id="val-m" class="text-white">60 kg</strong> 
+                        <span id="badge-heavy" class="hidden bg-purple-600 text-white px-1.5 py-0.2 rounded text-[10px] font-bold">🎒 TUNG (2&middot;m)</span>
+                        <span id="badge-turbo" class="hidden bg-amber-500 text-slate-950 px-1.5 py-0.2 rounded text-[10px] font-bold">⚡ TURBO (1,75&middot;v)</span>
+                    </span>
+                    <span>Tyngdeacc. (g): <strong id="val-g" class="text-white">9,82 m/s<sup>2</sup></strong> <span id="badge-moon" class="hidden bg-indigo-500 text-white px-1 rounded text-[10px]">MÅNEZONE</span></span>
+                </div>
+            </div>
+
+            <!-- Højre: Point, Spørgsmål & Fysik-note -->
+            <div class="flex items-center gap-2">
+                <div class="hidden md:flex flex-col items-end mr-1">
+                    <span class="text-[11px] text-slate-400">Forståelse</span>
+                    <span id="hud-progress" class="text-xs font-bold text-emerald-400">0 / 21 spørgsmål</span>
+                </div>
+                <button onclick="togglePhysicsNote()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition flex items-center gap-1.5">
+                    <span>📘</span>
+                    <span>Fysik-note</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- HOVEDLÆRRED (Spilverdenen) -->
+    <main class="relative flex-1 w-full overflow-hidden bg-slate-900">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Diskret hjælpebjælke i bunden af skærmen (Desktop) -->
+        <div class="hidden md:flex absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-950/75 backdrop-blur-sm border border-slate-700/70 px-4 py-1.5 rounded-full text-xs text-slate-300 gap-4 pointer-events-none">
+            <span>⬅️ ➡️ / <strong>A D</strong> : Løb</span>
+            <span>⬆️ / <strong>W</strong> / <strong>Mellemrum</strong> : Hop</span>
+            <span>❓ Hop op i bokse for fysik-spørgsmål (forkert svar koster 1 liv!)</span>
+            <span>👾 Hop ovenpå fjender</span>
+        </div>
+
+        <!-- Touch-knapper til mobil/tablet -->
+        <div class="md:hidden absolute bottom-4 left-4 right-4 flex justify-between items-end pointer-events-none z-10">
+            <div class="flex gap-3 pointer-events-auto">
+                <button id="btn-left" class="w-16 h-16 rounded-2xl bg-slate-900/80 active:bg-amber-500/80 border-2 border-slate-500 text-white text-2xl font-bold flex items-center justify-center shadow-lg">◀</button>
+                <button id="btn-right" class="w-16 h-16 rounded-2xl bg-slate-900/80 active:bg-amber-500/80 border-2 border-slate-500 text-white text-2xl font-bold flex items-center justify-center shadow-lg">▶</button>
+            </div>
+            <button id="btn-jump" class="pointer-events-auto w-20 h-20 rounded-full bg-amber-500/90 active:bg-amber-400 border-2 border-amber-200 text-slate-950 text-lg font-extrabold flex items-center justify-center shadow-xl">HOP</button>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: STARTSKÆRM & BANEVALG                                        -->
+    <!-- ===================================================================== -->
+    <div id="start-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-40 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
+            <div class="text-center mb-6">
+                <span class="inline-block bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                    FYSIK C &bull; 1.G &bull; MEKANISK ENERGI
+                </span>
+                <h1 class="pixel-font text-xl sm:text-2xl md:text-3xl text-amber-400 leading-snug mb-3">
+                    SUPER FYSIK:<br>ENERGIJAGTEN
+                </h1>
+                <p class="text-slate-300 text-sm sm:text-base max-w-lg mx-auto">
+                    Hop rundt, brug fjedre og power-ups, og hold øje med den levende energimåler i toppen! Svar rigtigt på spørgsmålene &ndash; <strong>et forkert svar koster 1 liv</strong>, og mister du alle 3 liv, starter du forfra!
+                </p>
+            </div>
+
+            <!-- Bane-kort (med ren HTML-typografi uden rå LaTeX-tegn) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                <button onclick="startLevel(0)" class="group text-left bg-slate-800/90 hover:bg-slate-800 border-2 border-sky-500/50 hover:border-sky-400 rounded-xl p-4 transition flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-sky-400 mb-1">BANE 1</div>
+                        <h3 class="font-bold text-white text-base mb-1">Højdedraget</h3>
+                        <p class="text-xs text-slate-300">Beliggenhedsenergi (E<sub>pot</sub> = m &middot; g &middot; h), højde, masse (tung rygsæk) samt symboler &amp; standardenheder.</p>
+                    </div>
+                    <div class="mt-4 text-xs font-bold text-sky-300 group-hover:translate-x-1 transition-transform">Spil Bane 1 &rarr;</div>
+                </button>
+
+                <button onclick="startLevel(1)" class="group text-left bg-slate-800/90 hover:bg-slate-800 border-2 border-amber-500/50 hover:border-amber-400 rounded-xl p-4 transition flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-amber-400 mb-1">BANE 2</div>
+                        <h3 class="font-bold text-white text-base mb-1">Fart-dalen</h3>
+                        <p class="text-xs text-slate-300">Bevægelsesenergi (E<sub>kin</sub> = &frac12; &middot; m &middot; v<sup>2</sup>), fart med turbo-sko, sammenhængen med v<sup>2</sup> og formlerne.</p>
+                    </div>
+                    <div class="mt-4 text-xs font-bold text-amber-300 group-hover:translate-x-1 transition-transform">Spil Bane 2 &rarr;</div>
+                </button>
+
+                <button onclick="startLevel(2)" class="group text-left bg-slate-800/90 hover:bg-slate-800 border-2 border-emerald-500/50 hover:border-emerald-400 rounded-xl p-4 transition flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-emerald-400 mb-1">BANE 3</div>
+                        <h3 class="font-bold text-white text-base mb-1">Måne-ekspeditionen</h3>
+                        <p class="text-xs text-slate-300">Tyngdeacceleration (g = 1,6 m/s<sup>2</sup> på Månen vs. 9,82 m/s<sup>2</sup> på Jorden), energibevarelse og slut-boss!</p>
+                    </div>
+                    <div class="mt-4 text-xs font-bold text-emerald-300 group-hover:translate-x-1 transition-transform">Spil Bane 3 &rarr;</div>
+                </button>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-slate-800">
+                <button onclick="togglePhysicsNote()" class="bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/50 text-indigo-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                    📘 Åbn Fysik-note (Opslagsværk)
+                </button>
+                <button onclick="openSummaryModal()" class="bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400/50 text-emerald-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                    🏆 Din Mestringsoversigt (<span id="menu-mastery-count">0/21</span>)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: FYSIK-SPØRGSMÅL (Ved ?-boks eller når man rammer en fare)     -->
+    <!-- ===================================================================== -->
+    <div id="question-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-400 rounded-2xl max-w-xl w-full p-5 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
+            
+            <!-- Banner for kontekst og resterende liv -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div id="q-context-banner" class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide inline-flex items-center gap-2 bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                    <span>❓</span>
+                    <span id="q-context-text">Fysik-boks aktiveret!</span>
+                </div>
+                <div id="q-lives-display" class="text-sm font-bold bg-slate-800 px-3 py-1 rounded-lg border border-slate-700" title="Dine resterende liv">
+                    Liv: ❤️❤️❤️
+                </div>
+            </div>
+
+            <div class="text-xs font-semibold text-slate-400 mb-1" id="q-topic-badge">Tema: Potentiel energi</div>
+            <h2 id="q-text" class="text-base sm:text-lg font-bold text-white leading-snug mb-5">
+                Her vises spørgsmålet...
+            </h2>
+
+            <!-- Svarmuligheder -->
+            <div id="q-options" class="space-y-2.5 mb-5">
+                <!-- Genereres dynamisk i JS -->
+            </div>
+
+            <!-- Forklaringsboks efter svar -->
+            <div id="q-feedback" class="hidden rounded-xl p-4 mb-4 border text-sm leading-relaxed">
+                <div id="q-feedback-title" class="font-bold mb-1"></div>
+                <div id="q-feedback-body" class="text-slate-200"></div>
+            </div>
+
+            <div class="flex justify-between items-center">
+                <button onclick="togglePhysicsNote()" class="text-xs text-indigo-300 hover:text-indigo-200 underline">
+                    📘 Kig i Fysik-noten
+                </button>
+                <button id="q-continue-btn" onclick="closeQuestionModal()" class="hidden bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl text-sm shadow-lg transition">
+                    Fortsæt spillet &rarr;
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: FYSIK-NOTE (Opslagsværk baseret på energi.md)                -->
+    <!-- ===================================================================== -->
+    <div id="note-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-indigo-500 rounded-2xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto custom-scroll">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                <h2 class="text-lg sm:text-xl font-extrabold text-indigo-300 flex items-center gap-2">
+                    <span>📘</span> Fysik C: Energi-opslagsværk
+                </h2>
+                <button onclick="togglePhysicsNote()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1 rounded-lg text-sm font-bold">✕ Luk</button>
+            </div>
+
+            <div class="space-y-4 text-sm text-slate-200">
+                <!-- 1. Potentiel energi -->
+                <div class="bg-slate-800/70 border border-sky-500/30 rounded-xl p-4">
+                    <h3 class="font-bold text-sky-400 text-base mb-1">1. Potentiel energi (Beliggenhedsenergi)</h3>
+                    <p class="mb-2">Afhænger af <strong>højden</strong> (h), <strong>massen</strong> (m) og <strong>tyngdeaccelerationen</strong> (g):</p>
+                    <div class="bg-slate-950 px-3 py-2 rounded-lg font-mono text-sky-300 text-center text-base mb-2">
+                        E<sub>pot</sub> = m &middot; g &middot; h
+                    </div>
+                    <p class="text-xs text-slate-300">Jo højere oppe du er, og jo større masse objektet har, desto større er E<sub>pot</sub>. På Jorden er g = 9,82 m/s<sup>2</sup>, mens på Månen er g = 1,6 m/s<sup>2</sup>.</p>
+                </div>
+
+                <!-- 2. Kinetisk energi -->
+                <div class="bg-slate-800/70 border border-amber-500/30 rounded-xl p-4">
+                    <h3 class="font-bold text-amber-400 text-base mb-1">2. Kinetisk energi (Bevægelsesenergi)</h3>
+                    <p class="mb-2">Afhænger af <strong>massen</strong> (m) og <strong>farten i anden</strong> (v<sup>2</sup>):</p>
+                    <div class="bg-slate-950 px-3 py-2 rounded-lg font-mono text-amber-300 text-center text-base mb-2">
+                        E<sub>kin</sub> = &frac12; &middot; m &middot; v<sup>2</sup>
+                    </div>
+                    <p class="text-xs text-slate-300">Fordi farten er opløftet i anden (v<sup>2</sup>), bliver den kinetiske energi <strong>4 gange større</strong>, hvis du fordobler farten!</p>
+                </div>
+
+                <!-- 3. Energibevarelse -->
+                <div class="bg-slate-800/70 border border-emerald-500/30 rounded-xl p-4">
+                    <h3 class="font-bold text-emerald-400 text-base mb-1">3. Energibevarelse</h3>
+                    <p class="mb-2">Energi kan hverken opstå eller forsvinde &ndash; den kan kun omdannes fra én energiform til en anden.</p>
+                    <div class="bg-slate-950 px-3 py-2 rounded-lg font-mono text-emerald-300 text-center text-sm mb-2">
+                        E<sub>mek</sub> = E<sub>pot</sub> + E<sub>kin</sub> = konstant
+                    </div>
+                    <p class="text-xs text-slate-300">Når vi ser bort fra friktion/luftmodstand, er den samlede mekaniske energi bevaret. Under et fald omdannes E<sub>pot</sub> til E<sub>kin</sub>. Med friktion omdannes en del af energien til termisk energi (varme).</p>
+                </div>
+
+                <!-- 4. Tabel over fysiske størrelser -->
+                <div class="bg-slate-800/70 border border-slate-600 rounded-xl p-4 overflow-x-auto">
+                    <h3 class="font-bold text-white text-base mb-2">4. Fysiske størrelser, symboler og standardenheder</h3>
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-600 text-slate-400">
+                                <th class="py-1.5">Fysisk størrelse</th>
+                                <th class="py-1.5">Symbol</th>
+                                <th class="py-1.5">Standardenhed</th>
+                                <th class="py-1.5">Enhedssymbol</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700/70">
+                            <tr><td class="py-1.5">Energi</td><td class="font-mono font-bold text-emerald-300">E</td><td>Joule</td><td class="font-mono">J</td></tr>
+                            <tr><td class="py-1.5">Højde</td><td class="font-mono font-bold text-sky-300">h</td><td>Meter</td><td class="font-mono">m</td></tr>
+                            <tr><td class="py-1.5">Masse</td><td class="font-mono font-bold text-purple-300">m</td><td>Kilogram</td><td class="font-mono">kg</td></tr>
+                            <tr><td class="py-1.5">Tyngdeacceleration</td><td class="font-mono font-bold text-indigo-300">g</td><td>Meter pr. sekund i anden</td><td class="font-mono">m/s<sup>2</sup></td></tr>
+                            <tr><td class="py-1.5">Hastighed / fart</td><td class="font-mono font-bold text-amber-300">v</td><td>Meter pr. sekund</td><td class="font-mono">m/s</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: MESTRINGSOVERSIGT & BANE GENNEMFØRT                          -->
+    <!-- ===================================================================== -->
+    <div id="summary-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-emerald-500 rounded-2xl max-w-xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto custom-scroll">
+            <div class="text-center mb-5">
+                <div id="summary-emoji" class="text-4xl mb-2">🏆</div>
+                <h2 id="summary-title" class="text-xl sm:text-2xl font-extrabold text-white mb-1">Din Mestringsoversigt</h2>
+                <p id="summary-subtitle" class="text-sm text-slate-300">Vis denne oversigt til din fysiklærer som dokumentation for din træning.</p>
+            </div>
+
+            <!-- Fremgang pr. læringsmål -->
+            <div id="mastery-breakdown" class="space-y-3 mb-6">
+                <!-- Udfyldes af JS -->
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="closeSummaryModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
+                    Tilbage til menu
+                </button>
+                <button id="next-level-btn" onclick="startNextLevel()" class="hidden glow-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-6 py-2.5 rounded-xl text-sm transition">
+                    Næste bane &rarr;
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: GAME OVER (Når alle 3 liv er mistet)                         -->
+    <!-- ===================================================================== -->
+    <div id="gameover-modal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-rose-500 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl text-center">
+            <div class="text-5xl mb-3">💔</div>
+            <h2 class="pixel-font text-xl sm:text-2xl text-rose-400 mb-3 leading-snug">
+                GAME OVER
+            </h2>
+            <p class="text-white font-bold text-base mb-2">
+                Alle 3 liv er tabt!
+            </p>
+            <p class="text-slate-300 text-sm mb-6 leading-relaxed">
+                Du løb tør for energi og mistede alle dine liv. Brug eventuelt Fysik-noten til at genopfriske formlerne, og prøv igen fra start!
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center gap-3">
+                <button onclick="togglePhysicsNote()" class="bg-indigo-600/40 hover:bg-indigo-600/60 border border-indigo-400/50 text-indigo-200 font-bold px-4 py-3 rounded-xl text-sm transition">
+                    📘 Læs Fysik-noten
+                </button>
+                <button onclick="restartFromScratch()" class="glow-btn bg-rose-500 hover:bg-rose-400 text-white font-extrabold px-6 py-3 rounded-xl text-sm shadow-lg transition">
+                    🔄 Start helt forfra (Bane 1)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. SPØRGSMÅLSBANK (21 konceptuelle spørgsmål til Fysik C uden beregning)
+        //    Alle formler og enheder er skrevet med ren HTML-typografi (sub/sup)
+        // =========================================================================
+        const CATEGORIES = {
+            pot: "Potentiel energi & Placering",
+            kin: "Kinetisk energi & Hastighed",
+            units: "Fysiske størrelser, Symboler & Enheder",
+            formulas: "Formelforståelse (E<sub>pot</sub> & E<sub>kin</sub>)",
+            cons: "Energibevarelse (Generelt & Mekanisk)"
+        };
+
+        const QUESTIONS = [
+            // --- TEMA 1: Potentiel energi & placering ---
+            {
+                id: 1,
+                category: "pot",
+                question: "Hvorfor kaldes potentiel energi også for beliggenhedsenergi?",
+                options: [
+                    "Fordi størrelsen af energien afhænger af, hvor højt et objekt er placeret over et referencepunkt.",
+                    "Fordi energi kun findes i genstande, der ligger helt stille på jorden.",
+                    "Fordi energien kun afhænger af hvilken retning man bevæger sig i."
+                ],
+                correct: 0,
+                explanation: "Potentiel energi afhænger af objektets placering (højden h) i et tyngdefelt &ndash; jo højere oppe du er, desto større er den potentielle energi."
+            },
+            {
+                id: 2,
+                category: "pot",
+                question: "Du samler power-up'en 'Tung rygsæk' op, så din masse fordobles, mens du står i samme højde. Hvad sker der med din potentielle energi?",
+                options: [
+                    "Den bliver fordoblet.",
+                    "Den er uændret, fordi højden er den samme.",
+                    "Den bliver halveret."
+                ],
+                correct: 0,
+                explanation: "I formlen E<sub>pot</sub> = m &middot; g &middot; h indgår massen m direkte. Dobbelt så stor masse i samme højde giver dobbelt så stor potentiel energi."
+            },
+            {
+                id: 3,
+                category: "pot",
+                question: "En elev går op på toppen af Rundetårn (ca. 42 m), mens en anden elev kun går halvvejs op (21 m). De vejer det samme. Hvem har størst potentiel energi?",
+                options: [
+                    "Eleven på toppen, fordi højden h er dobbelt så stor.",
+                    "De har lige stor potentiel energi, fordi de vejer det samme.",
+                    "Eleven halvvejs oppe, fordi tyngdeaccelerationen er større tættere på jorden."
+                ],
+                correct: 0,
+                explanation: "Da massen m og tyngdeaccelerationen g er ens, afgøres den potentielle energi alene af højden h. Dobbelt højde giver dobbelt E<sub>pot</sub>."
+            },
+            {
+                id: 4,
+                category: "pot",
+                question: "Hvorfor kræver det mere energi at løfte en 20 kg håndvægt 1 meter op på Jorden end 1 meter op på Månen?",
+                options: [
+                    "Fordi tyngdeaccelerationen g er meget større på Jorden (9,82 m/s<sup>2</sup>) end på Månen (1,6 m/s<sup>2</sup>).",
+                    "Fordi håndvægtens masse i kilogram bliver mindre, når den kommer ud i rummet.",
+                    "Fordi der ikke er luftmodstand på Månen."
+                ],
+                correct: 0,
+                explanation: "Massen m er stadig 20 kg begge steder, men tyngdeaccelerationen g er ca. 6 gange større på Jorden end på Månen, så E<sub>pot</sub> = m &middot; g &middot; h bliver større på Jorden."
+            },
+
+            // --- TEMA 2: Kinetisk energi & hastighed ---
+            {
+                id: 5,
+                category: "kin",
+                question: "Hvad sker der med din kinetiske energi, når du står helt stille på en høj platform?",
+                options: [
+                    "Den kinetiske energi er 0 J, fordi farten v er 0 m/s.",
+                    "Den kinetiske energi er maksimal, fordi du står højt oppe.",
+                    "Den kinetiske energi er lig med din masse."
+                ],
+                correct: 0,
+                explanation: "Kinetisk energi er bevægelsesenergi (E<sub>kin</sub> = &frac12; &middot; m &middot; v<sup>2</sup>). Når farten er nul, er der ingen bevægelse og dermed 0 J i kinetisk energi."
+            },
+            {
+                id: 6,
+                category: "kin",
+                question: "Hvis en bil fordobler sin fart (f.eks. fra 50 km/t til 100 km/t), hvad sker der så med bilens kinetiske energi?",
+                options: [
+                    "Den kinetiske energi bliver 4 gange så stor.",
+                    "Den kinetiske energi bliver 2 gange så stor.",
+                    "Den kinetiske energi bliver 8 gange så stor."
+                ],
+                correct: 0,
+                explanation: "I formlen E<sub>kin</sub> = &frac12; &middot; m &middot; v<sup>2</sup> er farten i anden (v<sup>2</sup>). Når v fordobles, vokser v<sup>2</sup> med en faktor 2<sup>2</sup> = 4!"
+            },
+            {
+                id: 7,
+                category: "kin",
+                question: "En tung lastbil og en lille personbil kører side om side med præcis samme fart på motorvejen. Hvilket køretøj har størst kinetisk energi?",
+                options: [
+                    "Lastbilen, fordi den har en meget større masse m.",
+                    "De har præcis samme kinetiske energi, fordi farten v er ens.",
+                    "Personbilen, fordi den har mindre luftmodstand."
+                ],
+                correct: 0,
+                explanation: "Kinetisk energi afhænger både af farten v og massen m (E<sub>kin</sub> = &frac12; &middot; m &middot; v<sup>2</sup>). Ved samme fart har det tungeste objekt størst kinetisk energi."
+            },
+            {
+                id: 8,
+                category: "kin",
+                question: "Hvorfor er det langt farligere at køre galt ved 130 km/t end ved 100 km/t, selvom farten kun er øget med 30 %?",
+                options: [
+                    "Fordi den kinetiske energi vokser med farten i anden (v<sup>2</sup>), så bremseenergien stiger markant mere end 30 %.",
+                    "Fordi bilens masse stiger, når man kører over 100 km/t.",
+                    "Fordi tyngdeaccelerationen bliver større ved høj fart."
+                ],
+                correct: 0,
+                explanation: "Da E<sub>kin</sub> afhænger af v<sup>2</sup>, betyder selv en mindre stigning i fart en meget stor stigning i den energi, der skal bremses ned ved en ulykke."
+            },
+
+            // --- TEMA 3: Fysiske størrelser, symboler og standardenheder ---
+            {
+                id: 9,
+                category: "units",
+                question: "Hvad er standardenheden (SI-enheden) for energi i fysik?",
+                options: [
+                    "Joule (J)",
+                    "Kilogram (kg)",
+                    "Watt (W)"
+                ],
+                correct: 0,
+                explanation: "Både potentiel energi, kinetisk energi og alle andre energiformer måles i standardenheden Joule med enhedssymbolet J."
+            },
+            {
+                id: 10,
+                category: "units",
+                question: "Hvilken fysisk størrelse har symbolet 'g' og standardenheden 'm/s<sup>2</sup>'?",
+                options: [
+                    "Tyngdeaccelerationen",
+                    "Tyngdekraften i gram",
+                    "Hastigheden i meter pr. sekund"
+                ],
+                correct: 0,
+                explanation: "Symbolet g står for tyngdeaccelerationen, som måles i meter pr. sekund i anden (m/s<sup>2</sup>). På Jorden er g = 9,82 m/s<sup>2</sup>."
+            },
+            {
+                id: 11,
+                category: "units",
+                question: "Hvad står symbolet 'v' for i formlen for kinetisk energi, og hvad er standardenheden?",
+                options: [
+                    "Hastighed (fart), med standardenheden m/s.",
+                    "Vægt, med standardenheden kg.",
+                    "Volumen, med standardenheden m<sup>3</sup>."
+                ],
+                correct: 0,
+                explanation: "v kommer af det engelske ord 'velocity' og angiver hastighed/fart. Standardenheden er meter pr. sekund (m/s) &ndash; ikke km/t."
+            },
+            {
+                id: 12,
+                category: "units",
+                question: "I en fysikopgave oplyses det, at en bold vejer 400 gram og sparkes 20 meter op i luften. Hvad skal du gøre, før du sætter tallene ind i E<sub>pot</sub> = m &middot; g &middot; h?",
+                options: [
+                    "Omregne massen fra 400 gram til standardenheden 0,4 kg.",
+                    "Omregne højden fra 20 meter til centimeter.",
+                    "Intet, gram er allerede standardenheden for masse."
+                ],
+                correct: 0,
+                explanation: "Standardenheden for masse m er kilogram (kg). Derfor skal gram altid omregnes til kg (divider med 1000) før beregning."
+            },
+            {
+                id: 13,
+                category: "units",
+                question: "Hvad er symbolerne og standardenhederne for højde og masse?",
+                options: [
+                    "Højde: symbol h, enhed meter (m). Masse: symbol m, enhed kilogram (kg).",
+                    "Højde: symbol m, enhed meter (m). Masse: symbol h, enhed gram (g).",
+                    "Højde: symbol H, enhed kilometer (km). Masse: symbol M, enhed ton (t)."
+                ],
+                correct: 0,
+                explanation: "Pas på ikke at bytte rundt på bogstavet m! Som fysisk størrelse betyder m masse (i kg), mens m som enhed betyder meter (for højde h)."
+            },
+
+            // --- TEMA 4: Formelforståelse (E_pot og E_kin) ---
+            {
+                id: 14,
+                category: "formulas",
+                question: "Se på formlen E<sub>pot</sub> = m &middot; g &middot; h. Hvilken af følgende ændringer vil IKKE ændre et objekts potentielle energi?",
+                options: [
+                    "At flytte objektet vandret til siden i præcis samme højde.",
+                    "At løfte objektet højere op.",
+                    "At flytte objektet fra Jorden til Månen."
+                ],
+                correct: 0,
+                explanation: "Vandret bevægelse ændrer hverken m, g eller h. Derfor forbliver E<sub>pot</sub> = m &middot; g &middot; h fuldstændig uændret."
+            },
+            {
+                id: 15,
+                category: "formulas",
+                question: "Hvis et objekt har en potentiel energi på 0 J, hvad fortæller formlen E<sub>pot</sub> = m &middot; g &middot; h os så om objektet?",
+                options: [
+                    "At objektet befinder sig i nulpunktet for højde (h = 0 m).",
+                    "At objektet har en masse på 0 kg.",
+                    "At objektet bevæger sig med maksimal hastighed."
+                ],
+                correct: 0,
+                explanation: "Da et fysisk objekt har en masse (m &gt; 0) og befinder sig i et tyngdefelt (g &gt; 0), kan produktet m &middot; g &middot; h kun blive 0, hvis højden h = 0 m."
+            },
+            {
+                id: 16,
+                category: "formulas",
+                question: "Hvorfor indgår der et '&frac12;'-tal foran m &middot; v<sup>2</sup> i formlen for kinetisk energi (E<sub>kin</sub> = &frac12; &middot; m &middot; v<sup>2</sup>)?",
+                options: [
+                    "Det følger af sammenhængen mellem arbejde, acceleration og bevægelse, så E<sub>kin</sub> matcher E<sub>pot</sub> i Joule.",
+                    "Fordi man kun måler på den ene halvdel af objektet.",
+                    "Fordi halvdelen af farten altid går tabt til luftmodstand."
+                ],
+                correct: 0,
+                explanation: "Faktoren &frac12; gør, at når et objekt falder frit fra højden h, bliver &frac12; &middot; m &middot; v<sup>2</sup> i bunden præcis lig med m &middot; g &middot; h i toppen."
+            },
+            {
+                id: 17,
+                category: "formulas",
+                question: "Hvad betyder det i formlen E<sub>kin</sub> = &frac12; &middot; m &middot; v<sup>2</sup>, at v er opløftet i anden (v<sup>2</sup>)?",
+                options: [
+                    "At farten betyder meget mere for den kinetiske energi end massen gør.",
+                    "At objektet bevæger sig i to forskellige retninger samtidig.",
+                    "At man skal lægge tallet 2 til farten."
+                ],
+                correct: 0,
+                explanation: "Fordi v er i anden (v &middot; v), har ændringer i fart en kvadratisk effekt på energien, mens massen kun har en lineær effekt."
+            },
+
+            // --- TEMA 5: Energibevarelse (Generelt og specifikt for mekanisk energi) ---
+            {
+                id: 18,
+                category: "cons",
+                question: "Hvad menes der helt generelt med sætningen 'energien er bevaret' i fysik?",
+                options: [
+                    "Energi kan hverken opstå ud af ingenting eller forsvinde &ndash; den kan kun omdannes fra én energiform til en anden.",
+                    "Alle genstande bliver ved med at bevæge sig med samme fart for evigt.",
+                    "Potentiel energi er altid større end kinetisk energi."
+                ],
+                correct: 0,
+                explanation: "Energibevarelse er en af fysikkens vigtigste naturlove: Den samlede energimængde i et lukket system er konstant, selvom energien skifter form."
+            },
+            {
+                id: 19,
+                category: "cons",
+                question: "Du står stille på toppen af en 5-meter vippe og springer ud (vi ser bort fra luftmodstand). Hvordan ændrer energien sig på vej ned mod vandet?",
+                options: [
+                    "Potentiel energi omdannes løbende til kinetisk energi, mens den samlede mekaniske energi er konstant.",
+                    "Både potentiel og kinetisk energi stiger hele vejen ned.",
+                    "Den potentielle energi forsvinder, og ny energi skabes af vandet."
+                ],
+                correct: 0,
+                explanation: "På vippen er alt energien E<sub>pot</sub>. På vej ned falder h (E<sub>pot</sub> falder), mens v stiger (E<sub>kin</sub> stiger), så summen E<sub>mek</sub> = E<sub>pot</sub> + E<sub>kin</sub> er bevaret!"
+            },
+            {
+                id: 20,
+                category: "cons",
+                question: "Hvornår er den mekaniske energi (E<sub>mek</sub> = E<sub>pot</sub> + E<sub>kin</sub>) IKKE bevaret i en bevægelse, f.eks. på en rutsjebane?",
+                options: [
+                    "Når der er gnidningsmodstand (friktion) eller luftmodstand, som omdanner mekanisk energi til varme.",
+                    "Når rutsjebanen går ned ad bakke.",
+                    "Når man bruger en lettere vogn."
+                ],
+                correct: 0,
+                explanation: "Den samlede energi i universet er stadig bevaret, men noget af den mekaniske energi omdannes til termisk energi (varme) pga. friktion."
+            },
+            {
+                id: 21,
+                category: "cons",
+                question: "SLUT-BOSS: En bold kastes lodret op i luften (uden luftmodstand). Hvad gælder i det øjeblik, bolden når sit allerhøjeste punkt og vender?",
+                options: [
+                    "E<sub>kin</sub> er 0 J, og al boldens bevægelsesenergi er omdannet til potentiel energi (E<sub>pot</sub> er maksimal).",
+                    "Både E<sub>pot</sub> og E<sub>kin</sub> er 0 J i toppen.",
+                    "E<sub>kin</sub> er maksimal i toppen, fordi bolden er længst væk fra Jorden."
+                ],
+                correct: 0,
+                explanation: "I toppunktet står bolden stille et kort øjeblik (v = 0 &rArr; E<sub>kin</sub> = 0), så hele den samlede mekaniske energi findes som E<sub>pot</sub> i højden h!"
+            }
+        ];
+
+        // =========================================================================
+        // 2. LYDEFFEKTER MED WEB AUDIO API (Ingen eksterne lydfiler nødvendige)
+        // =========================================================================
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'jump') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'coin') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987, now);
+                    osc.frequency.setValueAtTime(1318, now + 0.06);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'box') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(340, now);
+                    osc.frequency.exponentialRampToValueAtTime(680, now + 0.18);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.09);
+                    osc.frequency.setValueAtTime(783.99, now + 0.18);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.28);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'gameover') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(165, now + 0.2);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.5);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+                    osc.start(now);
+                    osc.stop(now + 0.55);
+                } else if (type === 'stomp') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(60, now + 0.12);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                    osc.start(now);
+                    osc.stop(now + 0.13);
+                } else if (type === 'powerup') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(900, now + 0.25);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                }
+            } catch (e) {
+                // Ignorer lyd-fejl hvis browser blokerer
+            }
+        }
+
+        // =========================================================================
+        // 3. SPILTILSTAND & BANEDESIGN
+        // =========================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Global læringsfremgang
+        const gameState = {
+            currentLevelIndex: 0,
+            running: false,
+            paused: false,
+            lives: 3,
+            cameraX: 0,
+            groundY: 420,
+            // Læringsstatistik
+            answeredIds: new Set(),
+            firstTryCorrectIds: new Set(),
+            // Aktiv spørgsmålstilstand
+            activeQuestion: null,
+            questionMode: 'box', // 'box' eller 'revive'
+            questionAttemptedWrong: false,
+            questionResolved: false,
+            pendingNextQuestionIndex: 0
+        };
+
+        // Spillerobjekt
+        const player = {
+            x: 100,
+            y: 300,
+            w: 36,
+            h: 48,
+            vx: 0,
+            vy: 0,
+            onGround: false,
+            facing: 1, // 1 = højre, -1 = venstre
+            invulnerableTimer: 0,
+            // Fysik-egenskaber
+            baseMass: 60,
+            mass: 60,
+            heavyTimer: 0, // Power-up: Tung rygsæk (m = 120 kg)
+            turboTimer: 0, // Power-up: Turbo-sko (højere fart)
+            // Safe checkpoint position til genoplivning
+            safeX: 100,
+            safeY: 300,
+            // Beregnede fysikværdier til HUD
+            heightMeters: 0,
+            speedMetersPerSec: 0,
+            epot: 0,
+            ekin: 0,
+            emech: 0
+        };
+
+        // Visuelle partikler og flydende tekster
+        let particles = [];
+        let floatingTexts = [];
+        let screenShake = 0;
+
+        // Tastatur- og touch-input
+        const keys = {
+            left: false,
+            right: false,
+            up: false
+        };
+
+        // Aktuelle bane-elementer
+        let levelData = {
+            name: "",
+            theme: "earth",
+            gravityBase: 9.82,
+            moonZoneStartX: Infinity,
+            width: 6000,
+            platforms: [],
+            springs: [],
+            fragileBlocks: [],
+            pits: [],
+            boxes: [],
+            coins: [],
+            enemies: [],
+            powerups: [],
+            goal: { x: 5750, y: 0, w: 60, h: 160 }
+        };
+
+        /**
+         * Bygger en af de 3 baner med lang opvarmningsstrækning før første spørgsmål,
+         * fjedre (trampoliner), skrøbelige blokke og god afstand mellem ?-bokse.
+         */
+        function buildLevel(index) {
+            const gY = gameState.groundY;
+
+            if (index === 0) {
+                // BANE 1: Højdedraget (Længde 6000px, første ?-boks først ved x = 1660)
+                return {
+                    name: "Bane 1: Højdedraget",
+                    theme: "earth",
+                    gravityBase: 9.82,
+                    moonZoneStartX: Infinity,
+                    width: 6000,
+                    pits: [
+                        { x: 920, w: 140 },
+                        { x: 2250, w: 160 },
+                        { x: 3850, w: 180 }
+                    ],
+                    springs: [
+                        { x: 1320, y: gY - 18, w: 42, h: 18, power: -19.5 },
+                        { x: 3150, y: gY - 18, w: 42, h: 18, power: -19.5 }
+                    ],
+                    fragileBlocks: [
+                        { x: 2820, y: gY - 110, w: 64, h: 26, broken: false },
+                        { x: 2884, y: gY - 110, w: 64, h: 26, broken: false }
+                    ],
+                    platforms: [
+                        // --- OPVARMNINGS- & LEGEZONE (x: 200 -> 1550) ---
+                        { x: 240, y: gY - 85, w: 140, h: 24, label: "h = 2 m" },
+                        { x: 440, y: gY - 165, w: 140, h: 24, label: "h = 4 m" },
+                        { x: 640, y: gY - 245, w: 160, h: 24, label: "h = 6 m (Høj E_pot)" },
+                        { x: 910, y: gY - 105, w: 160, h: 24 },
+                        { x: 1380, y: gY - 280, w: 220, h: 24, label: "Trampolin-top!" },
+
+                        // --- SPØRGSMÅLS- & FYSIKZONE (god afstand mellem ?-bokse) ---
+                        { x: 1880, y: gY - 110, w: 180, h: 24 },
+                        { x: 2240, y: gY - 120, w: 180, h: 24 },
+                        { x: 2680, y: gY - 110, w: 140, h: 24 },
+                        { x: 2948, y: gY - 110, w: 140, h: 24 },
+                        { x: 3220, y: gY - 270, w: 220, h: 24, label: "Højt plateau" },
+                        { x: 3840, y: gY - 115, w: 200, h: 24 },
+                        { x: 4320, y: gY - 110, w: 170, h: 24 },
+                        { x: 4580, y: gY - 200, w: 170, h: 24 },
+                        { x: 4840, y: gY - 280, w: 220, h: 24 }
+                    ],
+                    boxes: [
+                        { x: 1660, y: gY - 140, w: 38, h: 38, hit: false, qId: 1 },
+                        { x: 2310, y: gY - 250, w: 38, h: 38, hit: false, qId: 2 },
+                        { x: 2860, y: gY - 240, w: 38, h: 38, hit: false, qId: 3 },
+                        { x: 3550, y: gY - 140, w: 38, h: 38, hit: false, qId: 4 },
+                        { x: 4160, y: gY - 140, w: 38, h: 38, hit: false, qId: 5 },
+                        { x: 4930, y: gY - 400, w: 38, h: 38, hit: false, qId: 6 },
+                        { x: 5420, y: gY - 140, w: 38, h: 38, hit: false, qId: 7 }
+                    ],
+                    powerups: [
+                        { x: 1140, y: gY - 45, w: 32, h: 32, type: 'heavy', collected: false, label: "Tung rygsæk (2×m)" },
+                        { x: 2710, y: gY - 155, w: 32, h: 32, type: 'heavy', collected: false, label: "Tung rygsæk (2×m)" },
+                        { x: 4360, y: gY - 155, w: 32, h: 32, type: 'heavy', collected: false, label: "Tung rygsæk (2×m)" }
+                    ],
+                    enemies: [
+                        { x: 540, y: gY - 36, w: 36, h: 36, minX: 420, maxX: 860, vx: 1.6, alive: true, name: "Friktions-klump" },
+                        { x: 1200, y: gY - 36, w: 36, h: 36, minX: 1100, maxX: 1550, vx: 1.8, alive: true, name: "Friktions-klump" },
+                        { x: 2050, y: gY - 36, w: 36, h: 36, minX: 1850, maxX: 2200, vx: 2.0, alive: true, name: "Friktions-klump" },
+                        { x: 3400, y: gY - 36, w: 36, h: 36, minX: 3200, maxX: 3800, vx: 2.1, alive: true, name: "Friktions-klump" },
+                        { x: 4500, y: gY - 36, w: 36, h: 36, minX: 4300, maxX: 5100, vx: 2.2, alive: true, name: "Friktions-klump" }
+                    ],
+                    coins: generateCoinArcs([
+                        { startX: 260, y: gY - 125, count: 3, stepX: 35, stepY: 0 },
+                        { startX: 460, y: gY - 205, count: 3, stepX: 35, stepY: 0 },
+                        { startX: 660, y: gY - 285, count: 4, stepX: 35, stepY: 0 },
+                        { startX: 1400, y: gY - 320, count: 5, stepX: 38, stepY: 0 },
+                        { startX: 2830, y: gY - 50, count: 4, stepX: 32, stepY: 0 },
+                        { startX: 3240, y: gY - 310, count: 5, stepX: 38, stepY: 0 },
+                        { startX: 4860, y: gY - 320, count: 5, stepX: 38, stepY: 0 }
+                    ]),
+                    goal: { x: 5750, y: gY - 180, w: 50, h: 180 }
+                };
+            } else if (index === 1) {
+                // BANE 2: Fart-dalen (Længde 6300px)
+                return {
+                    name: "Bane 2: Fart-dalen",
+                    theme: "sunset",
+                    gravityBase: 9.82,
+                    moonZoneStartX: Infinity,
+                    width: 6300,
+                    pits: [
+                        { x: 1050, w: 180 },
+                        { x: 2550, w: 210 },
+                        { x: 4200, w: 220 }
+                    ],
+                    springs: [
+                        { x: 1480, y: gY - 18, w: 42, h: 18, power: -19.5 },
+                        { x: 3650, y: gY - 18, w: 42, h: 18, power: -19.5 }
+                    ],
+                    fragileBlocks: [
+                        { x: 3150, y: gY - 110, w: 64, h: 26, broken: false },
+                        { x: 3214, y: gY - 110, w: 64, h: 26, broken: false }
+                    ],
+                    platforms: [
+                        // --- OPVARMNINGS- & TURBO-RÆS ZONE (x: 200 -> 1750) ---
+                        { x: 260, y: gY - 95, w: 240, h: 24, label: "Tag Turbo-skoene!" },
+                        { x: 600, y: gY - 175, w: 260, h: 24, label: "Løbebane" },
+                        { x: 1040, y: gY - 110, w: 200, h: 24 },
+                        { x: 1540, y: gY - 265, w: 260, h: 24, label: "Høj fart!" },
+
+                        // --- SPØRGSMÅLS- & FYSIKZONE ---
+                        { x: 2120, y: gY - 120, w: 260, h: 24 },
+                        { x: 2540, y: gY - 120, w: 220, h: 24 },
+                        { x: 3010, y: gY - 110, w: 140, h: 24 },
+                        { x: 3278, y: gY - 110, w: 160, h: 24 },
+                        { x: 3720, y: gY - 265, w: 260, h: 24 },
+                        { x: 4190, y: gY - 125, w: 240, h: 24 },
+                        { x: 4720, y: gY - 130, w: 280, h: 24, label: "Slut-sprint!" },
+                        { x: 5120, y: gY - 220, w: 260, h: 24 }
+                    ],
+                    boxes: [
+                        { x: 1850, y: gY - 140, w: 38, h: 38, hit: false, qId: 8 },
+                        { x: 2400, y: gY - 250, w: 38, h: 38, hit: false, qId: 9 },
+                        { x: 3190, y: gY - 240, w: 38, h: 38, hit: false, qId: 10 },
+                        { x: 3830, y: gY - 390, w: 38, h: 38, hit: false, qId: 11 },
+                        { x: 4540, y: gY - 140, w: 38, h: 38, hit: false, qId: 12 },
+                        { x: 5230, y: gY - 340, w: 38, h: 38, hit: false, qId: 13 },
+                        { x: 5750, y: gY - 140, w: 38, h: 38, hit: false, qId: 14 }
+                    ],
+                    powerups: [
+                        { x: 340, y: gY - 140, w: 32, h: 32, type: 'turbo', collected: false, label: "Turbo-sko (1,75×v)" },
+                        { x: 2180, y: gY - 165, w: 32, h: 32, type: 'turbo', collected: false, label: "Turbo-sko (1,75×v)" },
+                        { x: 3040, y: gY - 155, w: 32, h: 32, type: 'heavy', collected: false, label: "Tung rygsæk (2×m)" },
+                        { x: 4780, y: gY - 175, w: 32, h: 32, type: 'turbo', collected: false, label: "Turbo-sko (1,75×v)" }
+                    ],
+                    enemies: [
+                        { x: 750, y: gY - 36, w: 36, h: 36, minX: 520, maxX: 990, vx: 2.2, alive: true, name: "Luftmodstand" },
+                        { x: 1350, y: gY - 36, w: 36, h: 36, minX: 1260, maxX: 1750, vx: 2.4, alive: true, name: "Luftmodstand" },
+                        { x: 2850, y: gY - 36, w: 36, h: 36, minX: 2780, maxX: 3500, vx: 2.6, alive: true, name: "Luftmodstand" },
+                        { x: 4650, y: gY - 36, w: 36, h: 36, minX: 4460, maxX: 5300, vx: 2.8, alive: true, name: "Luftmodstand" }
+                    ],
+                    coins: generateCoinArcs([
+                        { startX: 620, y: gY - 215, count: 5, stepX: 40, stepY: 0 },
+                        { startX: 1560, y: gY - 305, count: 6, stepX: 38, stepY: 0 },
+                        { startX: 2140, y: gY - 160, count: 5, stepX: 40, stepY: 0 },
+                        { startX: 3740, y: gY - 305, count: 5, stepX: 40, stepY: 0 },
+                        { startX: 4740, y: gY - 170, count: 6, stepX: 40, stepY: 0 }
+                    ]),
+                    goal: { x: 6040, y: gY - 180, w: 50, h: 180 }
+                };
+            } else {
+                // BANE 3: Måne-ekspeditionen (Længde 6600px)
+                return {
+                    name: "Bane 3: Måne-ekspeditionen",
+                    theme: "moon",
+                    gravityBase: 9.82,
+                    moonZoneStartX: 1150,
+                    width: 6600,
+                    pits: [
+                        { x: 1750, w: 240 },
+                        { x: 3450, w: 260 },
+                        { x: 4950, w: 250 }
+                    ],
+                    springs: [
+                        { x: 980, y: gY - 18, w: 42, h: 18, power: -19.5 },
+                        { x: 4120, y: gY - 18, w: 42, h: 18, power: -14.5 }
+                    ],
+                    fragileBlocks: [
+                        { x: 3820, y: gY - 110, w: 64, h: 26, broken: false },
+                        { x: 3884, y: gY - 110, w: 64, h: 26, broken: false }
+                    ],
+                    platforms: [
+                        // --- OPVARMNING: Jorden -> Måneportalen (x: 200 -> 1950) ---
+                        { x: 260, y: gY - 105, w: 180, h: 24, label: "Jorden (g = 9,82)" },
+                        { x: 540, y: gY - 195, w: 180, h: 24 },
+                        { x: 1260, y: gY - 170, w: 220, h: 24, label: "Månen (g = 1,6)" },
+                        { x: 1580, y: gY - 290, w: 240, h: 24, label: "Svæve-hop!" },
+
+                        // --- SPØRGSMÅLS- & ENERGIBEVARELSESZONE ---
+                        { x: 2260, y: gY - 220, w: 220, h: 24 },
+                        { x: 2620, y: gY - 340, w: 240, h: 24, label: "Høj E_pot på Månen" },
+                        { x: 3040, y: gY - 190, w: 220, h: 24 },
+                        { x: 3440, y: gY - 240, w: 260, h: 24 },
+                        { x: 4200, y: gY - 290, w: 240, h: 24 },
+                        { x: 4940, y: gY - 220, w: 260, h: 24 },
+                        { x: 5420, y: gY - 160, w: 240, h: 24 }
+                    ],
+                    boxes: [
+                        { x: 1960, y: gY - 150, w: 38, h: 38, hit: false, qId: 16 },
+                        { x: 2720, y: gY - 460, w: 38, h: 38, hit: false, qId: 15 },
+                        { x: 3320, y: gY - 150, w: 38, h: 38, hit: false, qId: 17 },
+                        { x: 4300, y: gY - 410, w: 38, h: 38, hit: false, qId: 18 },
+                        { x: 4800, y: gY - 150, w: 38, h: 38, hit: false, qId: 19 },
+                        { x: 5520, y: gY - 280, w: 38, h: 38, hit: false, qId: 20 },
+                        { x: 6080, y: gY - 150, w: 46, h: 46, hit: false, qId: 21, isBoss: true }
+                    ],
+                    powerups: [
+                        { x: 1320, y: gY - 215, w: 32, h: 32, type: 'turbo', collected: false, label: "Måne-boost" },
+                        { x: 3080, y: gY - 235, w: 32, h: 32, type: 'heavy', collected: false, label: "Tung rumdragt (2×m)" },
+                        { x: 5020, y: gY - 265, w: 32, h: 32, type: 'turbo', collected: false, label: "Måne-boost" }
+                    ],
+                    enemies: [
+                        { x: 650, y: gY - 36, w: 36, h: 36, minX: 460, maxX: 920, vx: 2.0, alive: true, name: "Friktion" },
+                        { x: 2350, y: gY - 36, w: 36, h: 36, minX: 2050, maxX: 2950, vx: 2.3, alive: true, name: "Varmetab" },
+                        { x: 4000, y: gY - 36, w: 36, h: 36, minX: 3750, maxX: 4700, vx: 2.5, alive: true, name: "Varmetab" },
+                        { x: 5850, y: gY - 48, w: 48, h: 48, minX: 5680, maxX: 6220, vx: 2.6, alive: true, name: "Termisk Boss", isBoss: true }
+                    ],
+                    coins: generateCoinArcs([
+                        { startX: 280, y: gY - 145, count: 4, stepX: 36, stepY: 0 },
+                        { startX: 1280, y: gY - 210, count: 5, stepX: 38, stepY: 0 },
+                        { startX: 1600, y: gY - 330, count: 5, stepX: 40, stepY: 0 },
+                        { startX: 2640, y: gY - 380, count: 5, stepX: 40, stepY: 0 },
+                        { startX: 4220, y: gY - 330, count: 5, stepX: 40, stepY: 0 }
+                    ]),
+                    goal: { x: 6360, y: gY - 190, w: 50, h: 190 }
+                };
+            }
+        }
+
+        function generateCoinArcs(specs) {
+            const list = [];
+            specs.forEach(s => {
+                for (let i = 0; i < s.count; i++) {
+                    list.push({
+                        x: s.startX + i * s.stepX,
+                        y: s.y + i * s.stepY,
+                        r: 10,
+                        collected: false
+                    });
+                }
+            });
+            return list;
+        }
+
+        // =========================================================================
+        // 4. KONTROL, START OG SKÆRMTILPASNING
+        // =========================================================================
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            const oldGroundY = gameState.groundY;
+            gameState.groundY = Math.max(360, canvas.height - 75);
+
+            if (gameState.running && oldGroundY !== gameState.groundY) {
+                const diff = gameState.groundY - oldGroundY;
+                player.y += diff;
+                player.safeY += diff;
+                levelData.platforms.forEach(p => p.y += diff);
+                levelData.springs.forEach(s => s.y += diff);
+                levelData.fragileBlocks.forEach(fb => fb.y += diff);
+                levelData.boxes.forEach(b => b.y += diff);
+                levelData.powerups.forEach(pw => pw.y += diff);
+                levelData.enemies.forEach(e => e.y += diff);
+                levelData.coins.forEach(c => c.y += diff);
+                levelData.goal.y += diff;
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function startLevel(index) {
+            initAudio();
+            gameState.currentLevelIndex = index;
+            if (gameState.lives <= 0) {
+                gameState.lives = 3;
+            }
+            gameState.running = true;
+            gameState.paused = false;
+            gameState.cameraX = 0;
+            particles = [];
+            floatingTexts = [];
+            screenShake = 0;
+
+            resizeCanvas();
+            levelData = buildLevel(index);
+
+            // Nulstil spiller
+            player.x = 120;
+            player.y = gameState.groundY - player.h;
+            player.vx = 0;
+            player.vy = 0;
+            player.onGround = true;
+            player.mass = player.baseMass;
+            player.heavyTimer = 0;
+            player.turboTimer = 0;
+            player.invulnerableTimer = 0;
+            player.safeX = player.x;
+            player.safeY = player.y;
+
+            document.getElementById('hud-level-name').textContent = levelData.name;
+            updateLivesDisplay();
+            updateMasteryHUD();
+
+            document.getElementById('start-modal').classList.add('hidden');
+            document.getElementById('summary-modal').classList.add('hidden');
+            document.getElementById('question-modal').classList.add('hidden');
+            document.getElementById('gameover-modal').classList.add('hidden');
+        }
+
+        /**
+         * Nulstiller hele spillet (liv = 3, point/fremgang = 0, starter forfra på Bane 1)
+         */
+        function restartFromScratch() {
+            gameState.lives = 3;
+            gameState.answeredIds.clear();
+            gameState.firstTryCorrectIds.clear();
+            gameState.pendingNextQuestionIndex = 0;
+            updateLivesDisplay();
+            updateMasteryHUD();
+            document.getElementById('gameover-modal').classList.add('hidden');
+            startLevel(0);
+        }
+
+        function startNextLevel() {
+            const next = (gameState.currentLevelIndex + 1) % 3;
+            startLevel(next);
+        }
+
+        function openStartMenu() {
+            gameState.paused = true;
+            updateMasteryHUD();
+            document.getElementById('start-modal').classList.remove('hidden');
+        }
+
+        function togglePhysicsNote() {
+            const modal = document.getElementById('note-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                modal.classList.remove('hidden');
+                if (gameState.running && document.getElementById('question-modal').classList.contains('hidden')) {
+                    gameState.paused = true;
+                }
+            } else {
+                modal.classList.add('hidden');
+                if (gameState.running &&
+                    document.getElementById('question-modal').classList.contains('hidden') &&
+                    document.getElementById('start-modal').classList.contains('hidden') &&
+                    document.getElementById('summary-modal').classList.contains('hidden') &&
+                    document.getElementById('gameover-modal').classList.contains('hidden')) {
+                    gameState.paused = false;
+                }
+            }
+        }
+
+        // Tastatur lyttere
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
+            if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
+            if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) {
+                if (!gameState.paused) e.preventDefault();
+                keys.up = true;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+            if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+            if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) keys.up = false;
+        });
+
+        // Touch-knapper til mobil/iPad
+        function bindTouchButton(btnId, keyName) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            const press = (e) => {
+                e.preventDefault();
+                initAudio();
+                keys[keyName] = true;
+            };
+            const release = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+            };
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+        }
+        bindTouchButton('btn-left', 'left');
+        bindTouchButton('btn-right', 'right');
+        bindTouchButton('btn-jump', 'up');
+
+        // =========================================================================
+        // 5. SPØRGSMÅLSHÅNDTERING & LIV-SYSTEM (Mister 1 liv ved forkert svar)
+        // =========================================================================
+        function triggerQuestion(qObj, mode) {
+            gameState.paused = true;
+            gameState.activeQuestion = qObj;
+            gameState.questionMode = mode;
+            gameState.questionAttemptedWrong = false;
+            gameState.questionResolved = false;
+            keys.left = false;
+            keys.right = false;
+            keys.up = false;
+
+            const banner = document.getElementById('q-context-banner');
+            const contextText = document.getElementById('q-context-text');
+
+            if (mode === 'revive') {
+                banner.className = "px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide inline-flex items-center gap-2 bg-rose-500/20 text-rose-300 border border-rose-500/50";
+                contextText.textContent = "💥 Fare ramt! Svar rigtigt for at beholde dine liv!";
+            } else {
+                banner.className = "px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide inline-flex items-center gap-2 bg-amber-500/20 text-amber-300 border border-amber-500/40";
+                contextText.textContent = "❓ Fysik-boks! Forkert svar koster 1 liv";
+            }
+
+            updateQuestionLivesDisplay();
+            document.getElementById('q-topic-badge').innerHTML = CATEGORIES[qObj.category];
+            document.getElementById('q-text').innerHTML = qObj.question;
+
+            // Bland svarmulighedernes rækkefølge tilfældigt hver gang
+            const shuffledOptions = qObj.options.map((text, originalIdx) => ({
+                text,
+                isCorrect: originalIdx === qObj.correct
+            }));
+            for (let i = shuffledOptions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffledOptions[i], shuffledOptions[j]] = [shuffledOptions[j], shuffledOptions[i]];
+            }
+
+            const optionsContainer = document.getElementById('q-options');
+            optionsContainer.innerHTML = '';
+
+            shuffledOptions.forEach((optObj, displayIdx) => {
+                const btn = document.createElement('button');
+                btn.dataset.correct = optObj.isCorrect ? "true" : "false";
+                btn.className = "w-full text-left bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 rounded-xl p-3.5 text-sm sm:text-base font-medium text-white transition flex items-start gap-3";
+                btn.innerHTML = `<span class="bg-slate-700 text-amber-400 font-bold px-2 py-0.5 rounded text-xs mt-0.5">${['A', 'B', 'C'][displayIdx]}</span> <span>${optObj.text}</span>`;
+                btn.onclick = () => handleAnswerSelection(optObj.isCorrect, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('q-feedback').classList.add('hidden');
+            document.getElementById('q-continue-btn').classList.add('hidden');
+            document.getElementById('question-modal').classList.remove('hidden');
+        }
+
+        function handleAnswerSelection(isCorrect, btnElement) {
+            if (gameState.questionResolved) return;
+            gameState.questionResolved = true;
+
+            const q = gameState.activeQuestion;
+            const feedbackBox = document.getElementById('q-feedback');
+            const feedbackTitle = document.getElementById('q-feedback-title');
+            const feedbackBody = document.getElementById('q-feedback-body');
+            const continueBtn = document.getElementById('q-continue-btn');
+
+            // Lås alle svarknapper og vis det rigtige svar med grønt
+            const allBtns = document.getElementById('q-options').querySelectorAll('button');
+            allBtns.forEach((b) => {
+                b.disabled = true;
+                if (b.dataset.correct === "true") {
+                    b.className = "w-full text-left bg-emerald-900/60 border-2 border-emerald-400 rounded-xl p-3.5 text-sm sm:text-base font-bold text-white flex items-start gap-3";
+                } else if (b === btnElement && !isCorrect) {
+                    b.className = "w-full text-left bg-rose-950/80 border-2 border-rose-500 rounded-xl p-3.5 text-sm sm:text-base font-bold text-rose-200 flex items-start gap-3";
+                } else {
+                    b.className = "w-full text-left bg-slate-800/40 border border-slate-700 rounded-xl p-3.5 text-sm text-slate-400 flex items-start gap-3 opacity-60";
+                }
+            });
+
+            if (isCorrect) {
+                playSound('correct');
+                gameState.answeredIds.add(q.id);
+                gameState.firstTryCorrectIds.add(q.id);
+
+                feedbackBox.className = "rounded-xl p-4 mb-4 border bg-emerald-950/70 border-emerald-500/60 text-sm leading-relaxed";
+                feedbackTitle.className = "font-bold text-emerald-300 mb-1";
+                feedbackTitle.textContent = gameState.questionMode === 'revive'
+                    ? "✅ Rigtigt! Du beholdt dit liv og kan fortsætte!"
+                    : "✅ Helt rigtigt!";
+                feedbackBody.innerHTML = q.explanation;
+                feedbackBox.classList.remove('hidden');
+                continueBtn.textContent = "Fortsæt spillet →";
+                continueBtn.classList.remove('hidden');
+                updateMasteryHUD();
+            } else {
+                // Forkert svar koster 1 liv!
+                gameState.lives = Math.max(0, gameState.lives - 1);
+                updateLivesDisplay(true);
+                updateQuestionLivesDisplay();
+
+                if (gameState.lives <= 0) {
+                    // Alle liv er tabt -> Game Over!
+                    playSound('gameover');
+                    gameState.running = false;
+
+                    feedbackBox.className = "rounded-xl p-4 mb-4 border bg-rose-950/90 border-rose-500 text-sm leading-relaxed";
+                    feedbackTitle.className = "font-bold text-rose-300 mb-1";
+                    feedbackTitle.textContent = "💔 Forkert svar! Du mistede dit sidste liv!";
+                    feedbackBody.innerHTML = q.explanation;
+                    feedbackBox.classList.remove('hidden');
+
+                    continueBtn.textContent = "Se Game Over →";
+                    continueBtn.className = "bg-rose-500 hover:bg-rose-400 text-white font-extrabold px-5 py-2.5 rounded-xl text-sm shadow-lg transition";
+                    continueBtn.classList.remove('hidden');
+                } else {
+                    // Stadig liv tilbage -> vis forklaring og lad spilleren fortsætte med 1 liv mindre
+                    playSound('wrong');
+                    feedbackBox.className = "rounded-xl p-4 mb-4 border bg-rose-950/70 border-rose-500/60 text-sm leading-relaxed";
+                    feedbackTitle.className = "font-bold text-rose-300 mb-1";
+                    feedbackTitle.textContent = `❌ Forkert svar! Du mistede 1 liv (${gameState.lives} liv tilbage).`;
+                    feedbackBody.innerHTML = q.explanation;
+                    feedbackBox.classList.remove('hidden');
+
+                    continueBtn.textContent = "Fortsæt spillet →";
+                    continueBtn.className = "bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl text-sm shadow-lg transition";
+                    continueBtn.classList.remove('hidden');
+                }
+            }
+        }
+
+        function closeQuestionModal() {
+            document.getElementById('question-modal').classList.add('hidden');
+            // Nulstil knap-farve til standard grøn
+            const continueBtn = document.getElementById('q-continue-btn');
+            continueBtn.className = "hidden bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl text-sm shadow-lg transition";
+
+            if (gameState.lives <= 0) {
+                document.getElementById('gameover-modal').classList.remove('hidden');
+                return;
+            }
+
+            if (gameState.questionMode === 'revive') {
+                // Genopliv spilleren på det sikre checkpoint med midlertidig usårlighed
+                player.x = player.safeX;
+                player.y = player.safeY;
+                player.vx = 0;
+                player.vy = 0;
+                player.invulnerableTimer = 110;
+            }
+            gameState.paused = false;
+        }
+
+        function handlePlayerHazard() {
+            if (player.invulnerableTimer > 0) return;
+
+            // Find et spørgsmål til rednings-udfordringen (svarer man rigtigt, beholder man livet; svarer man forkert, mister man 1 liv!)
+            const unanswered = QUESTIONS.filter(q => !gameState.answeredIds.has(q.id));
+            const pool = unanswered.length > 0 ? unanswered : QUESTIONS;
+            const qObj = pool[gameState.pendingNextQuestionIndex % pool.length];
+            gameState.pendingNextQuestionIndex++;
+
+            triggerQuestion(qObj, 'revive');
+        }
+
+        function updateLivesDisplay(animateLoss = false) {
+            const hudLives = document.getElementById('hud-lives');
+            const hearts = "❤️".repeat(Math.max(0, gameState.lives)) + "🖤".repeat(Math.max(0, 3 - gameState.lives));
+            hudLives.textContent = hearts;
+            if (animateLoss) {
+                hudLives.classList.remove('heart-lost');
+                void hudLives.offsetWidth;
+                hudLives.classList.add('heart-lost');
+            }
+        }
+
+        function updateQuestionLivesDisplay() {
+            const qLives = document.getElementById('q-lives-display');
+            if (!qLives) return;
+            const hearts = "❤️".repeat(Math.max(0, gameState.lives)) + "🖤".repeat(Math.max(0, 3 - gameState.lives));
+            qLives.textContent = `Liv: ${hearts}`;
+        }
+
+        function updateMasteryHUD() {
+            const count = gameState.answeredIds.size;
+            document.getElementById('hud-progress').textContent = `${count} / ${QUESTIONS.length} spørgsmål`;
+            document.getElementById('menu-mastery-count').textContent = `${count}/${QUESTIONS.length}`;
+        }
+
+        // =========================================================================
+        // 6. FYSIKMOTOR & LIVE ENERGIBEREGNING
+        // =========================================================================
+        function getCurrentGravity() {
+            if (player.x >= levelData.moonZoneStartX) {
+                return 1.6; // Månen (1,6 m/s^2)
+            }
+            return levelData.gravityBase; // Jorden (9,82 m/s^2)
+        }
+
+        function spawnDustParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x + (Math.random() - 0.5) * 24,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 4.5,
+                    vy: -Math.random() * 3.2 - 0.5,
+                    size: Math.random() * 5 + 3,
+                    color: color,
+                    life: 24 + Math.random() * 12
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            floatingTexts.push({
+                x, y, text, color, life: 45
+            });
+        }
+
+        function updatePhysics() {
+            if (!gameState.running || gameState.paused) return;
+
+            const gY = gameState.groundY;
+            const currentG = getCurrentGravity();
+
+            if (screenShake > 0) screenShake--;
+
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.15;
+                p.life--;
+            });
+            particles = particles.filter(p => p.life > 0);
+
+            floatingTexts.forEach(ft => {
+                ft.y -= 0.9;
+                ft.life--;
+            });
+            floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+            // Opdater power-up timere (ca. 14 sekunder)
+            if (player.heavyTimer > 0) {
+                player.heavyTimer--;
+                player.mass = player.baseMass * 2; // 120 kg
+            } else {
+                player.mass = player.baseMass; // 60 kg
+            }
+
+            if (player.turboTimer > 0) {
+                player.turboTimer--;
+                if (Math.abs(player.vx) > 3 && Math.random() < 0.65) {
+                    particles.push({
+                        x: player.x + (player.facing === 1 ? 4 : player.w - 4),
+                        y: player.y + player.h - 4,
+                        vx: -player.facing * (Math.random() * 2 + 1),
+                        vy: -Math.random() * 1.5,
+                        size: 4,
+                        color: '#facc15',
+                        life: 16
+                    });
+                }
+            }
+
+            if (player.invulnerableTimer > 0) {
+                player.invulnerableTimer--;
+            }
+
+            // Horisontal bevægelse (fart v) - 1,75x topfart med Turbo-sko
+            const baseMaxSpeed = 5.2;
+            const maxSpeed = player.turboTimer > 0 ? baseMaxSpeed * 1.75 : baseMaxSpeed;
+            const accel = player.turboTimer > 0 ? (player.onGround ? 1.15 : 0.65) : (player.onGround ? 0.65 : 0.42);
+            const friction = player.onGround ? 0.82 : 0.94;
+
+            if (keys.left) {
+                player.vx = Math.max(-maxSpeed, player.vx - accel);
+                player.facing = -1;
+            } else if (keys.right) {
+                player.vx = Math.min(maxSpeed, player.vx + accel);
+                player.facing = 1;
+            } else {
+                player.vx *= friction;
+                if (Math.abs(player.vx) < 0.1) player.vx = 0;
+            }
+
+            // Hop: Tung rygsæk giver et lavere og tungere hop
+            if (keys.up && player.onGround) {
+                let jumpImpulse = currentG < 5 ? -11.5 : -13.4;
+                if (player.heavyTimer > 0) {
+                    jumpImpulse *= 0.84;
+                    spawnDustParticles(player.x + player.w / 2, player.y + player.h, '#c084fc', 6);
+                }
+                player.vy = jumpImpulse;
+                player.onGround = false;
+                playSound('jump');
+            }
+
+            // Tyngdeacceleration nedad
+            const gravityStep = (currentG / 9.82) * 0.62;
+            player.vy += gravityStep;
+
+            // Opdater horisontal position
+            player.x += player.vx;
+            if (player.x < 10) player.x = 10;
+            if (player.x > levelData.width - player.w) player.x = levelData.width - player.w;
+
+            // Opdater vertikal position
+            const prevY = player.y;
+            const wasInAir = !player.onGround;
+            const impactVy = player.vy;
+            player.y += player.vy;
+            player.onGround = false;
+
+            const playerCenterX = player.x + player.w / 2;
+            const overPit = levelData.pits.some(pit => playerCenterX > pit.x + 8 && playerCenterX < pit.x + pit.w - 8);
+
+            // Kollision med jorden
+            if (!overPit && player.y + player.h >= gY && prevY + player.h <= gY + 24) {
+                player.y = gY - player.h;
+                player.vy = 0;
+                player.onGround = true;
+
+                if (wasInAir && player.heavyTimer > 0 && impactVy > 6) {
+                    screenShake = 6;
+                    spawnDustParticles(player.x + player.w / 2, gY, '#d8b4fe', 10);
+                }
+
+                if (!levelData.pits.some(pit => Math.abs(playerCenterX - (pit.x + pit.w / 2)) < pit.w / 2 + 45)) {
+                    player.safeX = player.x;
+                    player.safeY = player.y;
+                }
+            }
+
+            // Kollision med fjedre / trampoliner
+            levelData.springs.forEach(sp => {
+                if (rectsOverlap(player, sp) && player.vy >= 0) {
+                    player.y = sp.y - player.h;
+                    player.vy = sp.power;
+                    player.onGround = false;
+                    playSound('powerup');
+                    spawnDustParticles(sp.x + sp.w / 2, sp.y, '#38bdf8', 10);
+                    spawnFloatingText(sp.x, sp.y - 12, "BOING! ↑ E_pot", "#38bdf8");
+                }
+            });
+
+            // Kollision med skrøbelige blokke (smadres med Tung rygsæk)
+            levelData.fragileBlocks.forEach(fb => {
+                if (fb.broken) return;
+                if (
+                    player.vy >= 0 &&
+                    player.x + player.w - 6 > fb.x &&
+                    player.x + 6 < fb.x + fb.w &&
+                    prevY + player.h <= fb.y + 12 &&
+                    player.y + player.h >= fb.y
+                ) {
+                    if (player.heavyTimer > 0) {
+                        fb.broken = true;
+                        player.vy = -6.5;
+                        screenShake = 8;
+                        playSound('stomp');
+                        spawnDustParticles(fb.x + fb.w / 2, fb.y + fb.h / 2, '#f97316', 14);
+                        spawnFloatingText(fb.x, fb.y - 10, "KNUST! (Høj m)", "#c084fc");
+                    } else {
+                        player.y = fb.y - player.h;
+                        player.vy = 0;
+                        player.onGround = true;
+                    }
+                }
+            });
+
+            // Kollision med platforme
+            levelData.platforms.forEach(plat => {
+                if (
+                    player.vy >= 0 &&
+                    player.x + player.w - 6 > plat.x &&
+                    player.x + 6 < plat.x + plat.w &&
+                    prevY + player.h <= plat.y + 10 &&
+                    player.y + player.h >= plat.y
+                ) {
+                    player.y = plat.y - player.h;
+                    player.vy = 0;
+                    player.onGround = true;
+                    if (wasInAir && player.heavyTimer > 0 && impactVy > 6) {
+                        screenShake = 5;
+                        spawnDustParticles(player.x + player.w / 2, plat.y, '#d8b4fe', 8);
+                    }
+                    player.safeX = plat.x + plat.w / 2 - player.w / 2;
+                    player.safeY = player.y;
+                }
+            });
+
+            // Kollision med ?-bokse
+            levelData.boxes.forEach(box => {
+                if (rectsOverlap(player, box)) {
+                    if (player.vy < 0 && prevY >= box.y + box.h - 12) {
+                        player.y = box.y + box.h;
+                        player.vy = 2;
+                        playSound('box');
+                        box.hit = true;
+                        const qObj = QUESTIONS.find(q => q.id === box.qId) || QUESTIONS[0];
+                        triggerQuestion(qObj, 'box');
+                    } else if (player.vy >= 0 && prevY + player.h <= box.y + 10) {
+                        player.y = box.y - player.h;
+                        player.vy = 0;
+                        player.onGround = true;
+                    } else {
+                        if (player.x < box.x) player.x = box.x - player.w;
+                        else player.x = box.x + box.w;
+                        player.vx = 0;
+                    }
+                }
+            });
+
+            // Kollision med mønter/energikrystaller
+            levelData.coins.forEach(c => {
+                if (!c.collected) {
+                    const dx = (player.x + player.w / 2) - c.x;
+                    const dy = (player.y + player.h / 2) - c.y;
+                    if (Math.hypot(dx, dy) < c.r + 22) {
+                        c.collected = true;
+                        playSound('coin');
+                    }
+                }
+            });
+
+            // Kollision med Power-ups
+            levelData.powerups.forEach(pw => {
+                if (!pw.collected && rectsOverlap(player, pw)) {
+                    pw.collected = true;
+                    playSound('powerup');
+                    if (pw.type === 'heavy') {
+                        player.heavyTimer = 840;
+                        spawnFloatingText(pw.x, pw.y - 12, "🎒 TUNG RYGSÆK (2×m)", "#c084fc");
+                    } else if (pw.type === 'turbo') {
+                        player.turboTimer = 840;
+                        spawnFloatingText(pw.x, pw.y - 12, "⚡ TURBO-SKO (1,75×v)", "#facc15");
+                    }
+                }
+            });
+
+            // Opdater fjender
+            levelData.enemies.forEach(en => {
+                if (!en.alive) return;
+                en.x += en.vx;
+                if (en.x <= en.minX || en.x + en.w >= en.maxX) {
+                    en.vx *= -1;
+                }
+
+                if (rectsOverlap(player, en)) {
+                    if (player.vy > 0 && prevY + player.h <= en.y + 18) {
+                        en.alive = false;
+                        player.vy = -10.5;
+                        playSound('stomp');
+                        spawnDustParticles(en.x + en.w / 2, en.y + en.h / 2, '#f43f5e', 10);
+                    } else {
+                        handlePlayerHazard();
+                    }
+                }
+            });
+
+            // Fald ned i hul
+            if (player.y > canvas.height + 40) {
+                handlePlayerHazard();
+            }
+
+            // Målflag nået!
+            if (rectsOverlap(player, levelData.goal)) {
+                playSound('correct');
+                gameState.running = false;
+                openSummaryModal(true);
+                return;
+            }
+
+            // Kamera følger spilleren blødt
+            const targetCamX = Math.max(0, Math.min(levelData.width - canvas.width, player.x - canvas.width * 0.35));
+            gameState.cameraX += (targetCamX - gameState.cameraX) * 0.12;
+
+            updateLiveEnergyHUD(currentG);
+        }
+
+        function updateLiveEnergyHUD(g) {
+            const pxPerMeter = 42;
+            const rawHeightPx = Math.max(0, gameState.groundY - (player.y + player.h));
+            const h = rawHeightPx / pxPerMeter;
+
+            const speedPx = Math.hypot(player.vx, player.vy);
+            const v = speedPx / 1.15;
+
+            const m = player.mass;
+            const epot = m * g * h;
+            const ekin = 0.5 * m * v * v;
+            const emech = epot + ekin;
+
+            player.heightMeters = h;
+            player.speedMetersPerSec = v;
+            player.epot = epot;
+            player.ekin = ekin;
+            player.emech = emech;
+
+            document.getElementById('val-h').textContent = h.toFixed(1).replace('.', ',');
+            document.getElementById('val-v').textContent = v.toFixed(1).replace('.', ',');
+            document.getElementById('val-m').textContent = `${m} kg`;
+            document.getElementById('val-g').innerHTML = `${g.toFixed(2).replace('.', ',')} m/s<sup>2</sup>`;
+
+            const heavyBadge = document.getElementById('badge-heavy');
+            if (player.heavyTimer > 0) heavyBadge.classList.remove('hidden');
+            else heavyBadge.classList.add('hidden');
+
+            const turboBadge = document.getElementById('badge-turbo');
+            if (player.turboTimer > 0) turboBadge.classList.remove('hidden');
+            else turboBadge.classList.add('hidden');
+
+            const moonBadge = document.getElementById('badge-moon');
+            if (g < 5) moonBadge.classList.remove('hidden');
+            else moonBadge.classList.add('hidden');
+
+            const scaleMax = 6200;
+            const epotPct = Math.min(100, (epot / scaleMax) * 100);
+            const ekinPct = Math.min(100 - epotPct, (ekin / scaleMax) * 100);
+            const emechPct = Math.min(99, epotPct + ekinPct);
+
+            document.getElementById('bar-epot').style.width = `${epotPct}%`;
+            document.getElementById('bar-ekin').style.width = `${ekinPct}%`;
+            document.getElementById('bar-emech-marker').style.left = `${emechPct}%`;
+        }
+
+        function rectsOverlap(a, b) {
+            return (
+                a.x < b.x + b.w &&
+                a.x + a.w > b.x &&
+                a.y < b.y + b.h &&
+                a.y + a.h > b.y
+            );
+        }
+
+        // =========================================================================
+        // 7. TEGNING AF SPILVERDENEN (2D Canvas grafik)
+        // =========================================================================
+        function drawGame() {
+            const w = canvas.width;
+            const h = canvas.height;
+            const gY = gameState.groundY;
+            const camX = gameState.cameraX;
+            const inMoonZone = player.x >= levelData.moonZoneStartX;
+
+            drawBackground(inMoonZone ? 'moon' : levelData.theme, camX);
+
+            ctx.save();
+            const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+            const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+            ctx.translate(-camX + shakeX, shakeY);
+
+            // Visuel portal/skillelinje ved Måne-zonen i Bane 3
+            if (levelData.moonZoneStartX < Infinity) {
+                const mx = levelData.moonZoneStartX;
+                ctx.save();
+                ctx.strokeStyle = '#818cf8';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([8, 8]);
+                ctx.beginPath();
+                ctx.moveTo(mx, 0);
+                ctx.lineTo(mx, gY);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(99, 102, 241, 0.25)';
+                ctx.fillRect(mx, 0, levelData.width - mx, gY);
+                ctx.fillStyle = '#c7d2fe';
+                ctx.font = 'bold 14px Inter, sans-serif';
+                ctx.fillText('🌙 MÅNE-ZONE (g = 1,6 m/s²)', mx + 16, 45);
+                ctx.restore();
+            }
+
+            // Højde-referencegitter i baggrunden
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+            ctx.lineWidth = 1;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.font = '11px Inter, sans-serif';
+            for (let meter = 2; meter <= 10; meter += 2) {
+                const lineY = gY - meter * 42;
+                if (lineY > 20) {
+                    ctx.beginPath();
+                    ctx.moveTo(camX, lineY);
+                    ctx.lineTo(camX + w, lineY);
+                    ctx.stroke();
+                    ctx.fillText(`h = ${meter} m`, camX + 12, lineY - 4);
+                }
+            }
+
+            drawGroundWithPits(gY, inMoonZone);
+
+            // Platforme
+            levelData.platforms.forEach(plat => {
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(plat.x + 4, plat.y + 4, plat.w, plat.h);
+
+                ctx.fillStyle = inMoonZone ? '#475569' : '#78350f';
+                ctx.beginPath();
+                ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 6);
+                ctx.fill();
+
+                ctx.fillStyle = inMoonZone ? '#94a3b8' : '#22c55e';
+                ctx.beginPath();
+                ctx.roundRect(plat.x, plat.y, plat.w, 7, [6, 6, 0, 0]);
+                ctx.fill();
+
+                if (plat.label) {
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.font = 'bold 11px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(plat.label, plat.x + plat.w / 2, plat.y + 19);
+                    ctx.textAlign = 'left';
+                }
+            });
+
+            // Fjedre / Trampoliner
+            levelData.springs.forEach(sp => {
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(sp.x + 6, sp.y + 6, sp.w - 12, sp.h - 6);
+                ctx.fillStyle = '#0ea5e9';
+                ctx.beginPath();
+                ctx.roundRect(sp.x, sp.y, sp.w, 8, 4);
+                ctx.fill();
+            });
+
+            // Skrøbelige blokke
+            levelData.fragileBlocks.forEach(fb => {
+                if (fb.broken) return;
+                ctx.fillStyle = '#9a3412';
+                ctx.strokeStyle = '#fdba74';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(fb.x, fb.y, fb.w, fb.h, 4);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#431407';
+                ctx.beginPath();
+                ctx.moveTo(fb.x + 12, fb.y);
+                ctx.lineTo(fb.x + 22, fb.y + 13);
+                ctx.lineTo(fb.x + 16, fb.y + fb.h);
+                ctx.stroke();
+            });
+
+            // Energikrystaller
+            const pulse = Math.sin(Date.now() / 180) * 2;
+            levelData.coins.forEach(c => {
+                if (c.collected) return;
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(c.x, c.y + pulse, c.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+
+            // Power-ups
+            levelData.powerups.forEach(pw => {
+                if (pw.collected) return;
+                const bob = Math.sin(Date.now() / 220) * 4;
+                ctx.fillStyle = pw.type === 'heavy' ? '#a855f7' : '#f97316';
+                ctx.beginPath();
+                ctx.roundRect(pw.x, pw.y + bob, pw.w, pw.h, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(pw.type === 'heavy' ? '🎒' : '⚡', pw.x + pw.w / 2, pw.y + bob + 21);
+
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillText(pw.label, pw.x + pw.w / 2, pw.y + bob - 6);
+                ctx.textAlign = 'left';
+            });
+
+            // Spørgsmålsbokse
+            levelData.boxes.forEach(box => {
+                ctx.fillStyle = box.hit ? '#64748b' : (box.isBoss ? '#ef4444' : '#f59e0b');
+                ctx.beginPath();
+                ctx.roundRect(box.x, box.y, box.w, box.h, 7);
+                ctx.fill();
+
+                ctx.strokeStyle = box.hit ? '#94a3b8' : '#fef08a';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.fillStyle = box.hit ? '#cbd5e1' : '#0f172a';
+                ctx.font = 'bold 20px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(box.hit ? '✓' : (box.isBoss ? '👑' : '?'), box.x + box.w / 2, box.y + box.h / 2 + 7);
+                ctx.textAlign = 'left';
+            });
+
+            // Fjender
+            levelData.enemies.forEach(en => {
+                if (!en.alive) return;
+                ctx.fillStyle = en.isBoss ? '#dc2626' : '#e11d48';
+                ctx.beginPath();
+                ctx.roundRect(en.x, en.y, en.w, en.h, [14, 14, 4, 4]);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(en.x + 8, en.y + 10, 6, 6);
+                ctx.fillRect(en.x + en.w - 14, en.y + 10, 6, 6);
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(en.x + 10, en.y + 12, 3, 3);
+                ctx.fillRect(en.x + en.w - 12, en.y + 12, 3, 3);
+
+                ctx.fillStyle = '#fda4af';
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(en.name, en.x + en.w / 2, en.y - 5);
+                ctx.textAlign = 'left';
+            });
+
+            // Målflag
+            const goal = levelData.goal;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(goal.x + 10, goal.y, 6, goal.h);
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath();
+            ctx.moveTo(goal.x + 16, goal.y + 8);
+            ctx.lineTo(goal.x + 68, goal.y + 28);
+            ctx.lineTo(goal.x + 16, goal.y + 48);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#6ee7b7';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillText('MÅL', goal.x + 4, goal.y - 8);
+
+            drawPlayer();
+
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life / 30);
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+            ctx.globalAlpha = 1;
+
+            floatingTexts.forEach(ft => {
+                ctx.fillStyle = ft.color;
+                ctx.font = 'bold 13px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+            });
+            ctx.textAlign = 'left';
+
+            ctx.restore();
+        }
+
+        function drawBackground(theme, camX) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+
+            if (theme === 'earth') {
+                grad.addColorStop(0, '#0284c7');
+                grad.addColorStop(1, '#bae6fd');
+            } else if (theme === 'sunset') {
+                grad.addColorStop(0, '#4c1d95');
+                grad.addColorStop(0.55, '#db2777');
+                grad.addColorStop(1, '#fdba74');
+            } else {
+                grad.addColorStop(0, '#020617');
+                grad.addColorStop(1, '#1e1b4b');
+            }
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            if (theme === 'moon') {
+                ctx.fillStyle = '#ffffff';
+                for (let i = 0; i < 45; i++) {
+                    const sx = ((i * 197 - camX * 0.15) % w + w) % w;
+                    const sy = (i * 89) % (h * 0.65);
+                    ctx.fillRect(sx, sy, 2, 2);
+                }
+            } else {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                for (let i = 0; i < 8; i++) {
+                    const cx = ((i * 340 - camX * 0.25) % (w + 200) + (w + 200)) % (w + 200) - 100;
+                    const cy = 50 + (i % 3) * 45;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+                    ctx.arc(cx + 22, cy - 6, 30, 0, Math.PI * 2);
+                    ctx.arc(cx + 46, cy, 24, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            ctx.fillStyle = theme === 'moon' ? 'rgba(51, 65, 85, 0.5)' : 'rgba(15, 23, 42, 0.22)';
+            for (let i = 0; i < 12; i++) {
+                const bx = ((i * 280 - camX * 0.4) % (w + 300) + (w + 300)) % (w + 300) - 150;
+                ctx.beginPath();
+                ctx.moveTo(bx, gameState.groundY);
+                ctx.lineTo(bx + 140, gameState.groundY - 160 - (i % 3) * 40);
+                ctx.lineTo(bx + 280, gameState.groundY);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        function drawGroundWithPits(gY, inMoonZone) {
+            const groundHeight = canvas.height - gY + 60;
+            let currentX = 0;
+            const sortedPits = [...levelData.pits].sort((a, b) => a.x - b.x);
+
+            sortedPits.forEach(pit => {
+                if (pit.x > currentX) {
+                    drawGroundSegment(currentX, pit.x - currentX, gY, groundHeight, inMoonZone);
+                }
+                currentX = pit.x + pit.w;
+            });
+
+            if (currentX < levelData.width) {
+                drawGroundSegment(currentX, levelData.width - currentX, gY, groundHeight, inMoonZone);
+            }
+        }
+
+        function drawGroundSegment(x, width, y, height, inMoonZone) {
+            ctx.fillStyle = inMoonZone ? '#334155' : '#713f12';
+            ctx.fillRect(x, y, width, height);
+
+            ctx.fillStyle = inMoonZone ? '#94a3b8' : '#16a34a';
+            ctx.fillRect(x, y, width, 12);
+        }
+
+        function drawPlayer() {
+            if (player.invulnerableTimer > 0 && Math.floor(player.invulnerableTimer / 5) % 2 === 0) {
+                return;
+            }
+
+            ctx.save();
+            ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+            if (player.facing === -1) ctx.scale(-1, 1);
+
+            if (player.heavyTimer > 0) {
+                ctx.fillStyle = '#9333ea';
+                ctx.strokeStyle = '#e9d5ff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(-player.w / 2 - 14, -14, 16, 30, 5);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            if (player.turboTimer > 0 && Math.abs(player.vx) > 2) {
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+                ctx.lineWidth = 2;
+                for (let s = 0; s < 3; s++) {
+                    const ly = -12 + s * 12;
+                    ctx.beginPath();
+                    ctx.moveTo(-player.w / 2 - 8, ly);
+                    ctx.lineTo(-player.w / 2 - 26 - (s % 2) * 8, ly);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.fillStyle = player.turboTimer > 0 ? '#f59e0b' : '#2563eb';
+            ctx.beginPath();
+            ctx.roundRect(-player.w / 2 + 4, -4, player.w - 8, 22, 6);
+            ctx.fill();
+
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(0, -13, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(0, -16, 11, Math.PI, 0);
+            ctx.fill();
+            ctx.fillRect(0, -18, 15, 4);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(4, -14, 3, 4);
+
+            const stride = player.onGround ? Math.sin(player.x * 0.15) * 4 : 3;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-10 + stride, 16, 7, 8);
+            ctx.fillRect(3 - stride, 16, 7, 8);
+
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 8. MESTRINGSOVERSIGT (Læringsmål-rapport)
+        // =========================================================================
+        function openSummaryModal(levelCompleted = false) {
+            gameState.paused = true;
+            const titleEl = document.getElementById('summary-title');
+            const subEl = document.getElementById('summary-subtitle');
+            const emojiEl = document.getElementById('summary-emoji');
+            const nextBtn = document.getElementById('next-level-btn');
+
+            if (levelCompleted) {
+                emojiEl.textContent = "🎉";
+                titleEl.textContent = `${levelData.name} gennemført!`;
+                subEl.textContent = "Flot klaret! Her er din aktuelle status på læringsmålene i Fysik C:";
+                nextBtn.classList.remove('hidden');
+            } else {
+                emojiEl.textContent = "🏆";
+                titleEl.textContent = "Din Mestringsoversigt";
+                subEl.textContent = "Vis denne oversigt til din fysiklærer som dokumentation for din træning.";
+                nextBtn.classList.add('hidden');
+            }
+
+            const container = document.getElementById('mastery-breakdown');
+            container.innerHTML = '';
+
+            Object.keys(CATEGORIES).forEach(catKey => {
+                const catQuestions = QUESTIONS.filter(q => q.category === catKey);
+                const solved = catQuestions.filter(q => gameState.answeredIds.has(q.id)).length;
+                const pct = Math.round((solved / catQuestions.length) * 100);
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-800/80 border border-slate-700 rounded-xl p-3.5";
+                card.innerHTML = `
+                    <div class="flex justify-between items-center text-xs sm:text-sm font-bold mb-1.5">
+                        <span class="text-white">${CATEGORIES[catKey]}</span>
+                        <span class="${pct === 100 ? 'text-emerald-400' : 'text-amber-300'}">${solved} / ${catQuestions.length} (${pct}%)</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
+                        <div class="h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-amber-400'} transition-all" style="width: ${pct}%;"></div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            document.getElementById('summary-modal').classList.remove('hidden');
+        }
+
+        function closeSummaryModal() {
+            document.getElementById('summary-modal').classList.add('hidden');
+            openStartMenu();
+        }
+
+        // =========================================================================
+        // 9. HOVED-GAMELOOP
+        // =========================================================================
+        function gameLoop() {
+            updatePhysics();
+            drawGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            levelData = buildLevel(0);
+            updateMasteryHUD();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>

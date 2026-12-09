@@ -17,6 +17,7 @@ Vist som hjemmeside
 * [escaperoom.](https://mpsteenstrup.github.io/fysik/escaperoom/index.html)
 * [opgaver formelsamling](https://mpsteenstrup.github.io/fysik/opgaver/opgaver.html)
 * [krydsprodukt præsentation](https://mpsteenstrup.github.io/fysik/3g/3dVektorer.html)
+* [spil om energi](https://mpsteenstrup.github.io/fysik/energi/energi_spil.html)
 
 
 ## DIV
