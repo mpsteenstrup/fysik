@@ -1,0 +1,24 @@
+Lav et komplet, selvstændigt 2D-platformspil (ala Super Mario) i én samlet HTML5-fil med indbygget CSS og JavaScript (Canvas), der træner mine elever i [FAG OG NIVEAU, f.eks. Fysik C i 1.g] inden for emnet [EMNE, f.eks. Bølger og lyd / Syre-base / Kvadratrødder].
+
+### 1. Faglige læringsmål (baseret på vedhæftede noter)
+Spillet skal fokusere på [begrebsforståelse uden beregninger / anvendelse af formler / ...] og træne eleverne i:
+- [Læringsmål 1]
+- [Læringsmål 2]
+- [Læringsmål 3]
+- [Læringsmål 4]
+
+### 2. Spildesign og progression (vigtigt!)
+- **Godt gameplay før spørgsmål:** Hver bane skal have en lang, sjov platform-intro (mindst 15-20 sekunders hop, fjedre, samleobjekter og fjender), før den første spørgsmålsboks dukker op. Der skal også være god afstand og platform-action mellem hvert spørgsmål.
+- **Tydelige power-ups med reel fysik-effekt:** Lav 2-3 emnerelevante power-ups, der ikke kun ændrer udseendet, men mærkbart ændrer karakterens bevægelse (f.eks. fart, hoppehøjde eller tyngdekraft) og afspejles live i HUD'en.
+- **Live faglig HUD:** Vis relevante størrelser/grafer live øverst på skærmen under spillet, så eleverne kan se sammenhængen mellem det, der sker i spillet, og fagbegreberne.
+- **Låst målflag:** Målflaget i hver bane skal være låst med en synlig barriere og en tæller i toppen (`Bokse: X / Y`), indtil spilleren har åbnet ALLE `?`-bokse på banen. Vis en retningspil, hvis spilleren når målet uden at have taget alle bokse.
+
+### 3. Spørgsmål, liv og sværhedsgrad
+- **Liv-system og Game Over:** Spilleren starter med 3 liv. Svarer man forkert på et spørgsmål (uanset om det er fra en `?`-boks eller fordi man mister et liv til en fjende/afgrund), mister man 1 liv og får en kort faglig forklaring. Ved 0 liv vises en Game Over-skærm, hvor man starter helt forfra fra Bane 1.
+- **Blandede svarmuligheder:** Svarmulighederne skal blandes tilfældigt hver gang et spørgsmål åbnes, så det rigtige svar fordeles jævnt mellem A, B og C.
+- **Faglig opsummering:** Lav en indbygget "Fag-note"-knap til opslag undervejs samt en slutskærm ("Mestringsoversigt"), der viser elevens resultat fordelt på læringsmålene.
+
+### 4. Tekniske krav
+- Alt skal ligge i én samlet, køreklar `.html`-fil (ingen eksterne billeder eller lydfiler – brug Web Audio API til lydeffekter).
+- **Formatering:** Brug ren HTML-typografi (`<sub>` og `<sup>`, f.eks. E<sub>pot</sub> og m/s<sup>2</sup>) til alle formler, symboler og enheder på forsiden, i spørgsmål og i UI – ingen rå LaTeX-tegn som `$` eller `_`.
+- Ved rettelser skal du altid returnere hele den komplette `.html`-fil, så jeg kan downloade den direkte.

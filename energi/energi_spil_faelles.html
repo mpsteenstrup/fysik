@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energijagten – platformspil</title>
+<style>
+  body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: #14243a;
+    color: #fff;
+    text-align: center;
+  }
+  h1 { margin: 12px 0 4px; }
+  p { margin: 4px 12px 10px; }
+  canvas {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    background: #9edcf2;
+    border: 3px solid #fff;
+    border-radius: 8px;
+  }
+  #status { min-height: 28px; padding: 8px; }
+  #quiz {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000a;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #card {
+    background: white;
+    color: #17243a;
+    max-width: 560px;
+    width: 100%;
+    border-radius: 12px;
+    padding: 22px;
+    box-sizing: border-box;
+  }
+  #answers button, #continue {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    font-size: 1rem;
+    cursor: pointer;
+    border: 1px solid #9aa8b8;
+    border-radius: 8px;
+    background: #f2f6fa;
+  }
+  #answers button:hover, #continue:hover { background: #dceeff; }
+  #feedback { min-height: 48px; line-height: 1.4; }
+  #continue { display: none; background: #d8f5df; }
+</style>
+</head>
+<body>
+<h1>⚡ Energijagten</h1>
+<p>Gå med ← → eller A/D · Hop med mellemrum eller ↑ · Find spørgsmålstegnene!</p>
+<canvas id="game" width="900" height="500"></canvas>
+<div id="status">Svar på spørgsmålene for at komme videre. Undgå at falde!</div>
+
+<div id="quiz">
+  <div id="card">
+    <h2 id="question"></h2>
+    <div id="answers"></div>
+    <div id="feedback"></div>
+    <button id="continue">Fortsæt</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const status = document.getElementById("status");
+const quiz = document.getElementById("quiz");
+const questionEl = document.getElementById("question");
+const answersEl = document.getElementById("answers");
+const feedbackEl = document.getElementById("feedback");
+const continueBtn = document.getElementById("continue");
+
+const keys = {};
+let paused = false;
+let score = 0;
+let nextQuestion = 0;
+let checkpoint = { x: 40, y: 390 };
+
+const player = { x: 40, y: 390, w: 30, h: 38, vx: 0, vy: 0, onGround: false };
+
+const platforms = [
+  {x:0, y:450, w:220, h:50},
+  {x:270, y:400, w:150, h:24},
+  {x:470, y:345, w:150, h:24},
+  {x:670, y:290, w:150, h:24},
+  {x:830, y:450, w:220, h:50}
+];
+
+const tokens = [
+  {x:315, y:365, used:false},
+  {x:515, y:310, used:false},
+  {x:715, y:255, used:false},
+  {x:875, y:410, used:false}
+];
+
+const questions = [
+  {
+    q: "Figuren hopper op. Hvad sker der med dens potentielle energi, mens højden stiger?",
+    a: ["Den bliver større.", "Den bliver mindre.", "Den er altid nul."],
+    correct: 0,
+    why: "Potentiel energi afhænger blandt andet af højden: Eₚₒₜ = mgh."
+  },
+  {
+    q: "Figuren falder ned og får større fart. Hvad sker der med dens kinetiske energi?",
+    a: ["Den bliver større.", "Den bliver mindre.", "Den ændres ikke."],
+    correct: 0,
+    why: "Kinetisk energi afhænger af farten: Eₖᵢₙ = ½mv²."
+  },
+  {
+    q: "Hvilken enhed bruger vi som standardenhed for masse?",
+    a: ["Meter (m)", "Kilogram (kg)", "Meter per sekund (m/s)"],
+    correct: 1,
+    why: "Masse måles i kilogram, kg."
+  },
+  {
+    q: "Hvad er symbolet for tyngdeacceleration, og hvad er dens standardenhed?",
+    a: ["g og m/s²", "h og kg", "v og J"],
+    correct: 0,
+    why: "Tyngdeacceleration skrives g og måles i m/s²."
+  },
+  {
+    q: "Hvilken beskrivelse passer bedst til Eₖᵢₙ = ½mv²?",
+    a: ["Bevægelsesenergi afhænger af masse og fart.", "Energi afhænger kun af højde.", "Formlen beskriver temperaturen."],
+    correct: 0,
+    why: "m er masse, v er hastighed, og farten er i anden."
+  },
+  {
+    q: "Hvad betyder energibevarelse generelt?",
+    a: ["Energi kan forsvinde helt.", "Energi kan overføres eller omdannes, men den samlede energi bevares.", "Energi er altid bevægelsesenergi."],
+    correct: 1,
+    why: "Energi forsvinder ikke, men kan overføres eller omdannes til andre energiformer."
+  },
+  {
+    q: "Når vi ser bort fra friktion og luftmodstand, hvad gælder så for mekanisk energi?",
+    a: ["Eₖᵢₙ + Eₚₒₜ er konstant.", "Kun den potentielle energi bevares.", "Figuren mister al sin energi."],
+    correct: 0,
+    why: "Uden energitab til fx varme er summen af kinetisk og potentiel energi konstant."
+  }
+];
+
+function openQuestion(q, onDone) {
+  paused = true;
+  quiz.style.display = "flex";
+  questionEl.textContent = q.q;
+  answersEl.innerHTML = "";
+  feedbackEl.textContent = "";
+  continueBtn.style.display = "none";
+
+  q.a.forEach((answer, i) => {
+    const b = document.createElement("button");
+    b.textContent = answer;
+    b.onclick = () => {
+      [...answersEl.children].forEach(x => x.disabled = true);
+      if (i === q.correct) {
+        score++;
+        feedbackEl.textContent = "Rigtigt! " + q.why;
+      } else {
+        feedbackEl.textContent = "Ikke helt. " + q.why;
+      }
+      status.textContent = `Rigtige svar: ${score} · Spørgsmål: ${nextQuestion} af ${questions.length}`;
+      continueBtn.style.display = "block";
+      continueBtn.onclick = () => {
+        quiz.style.display = "none";
+        paused = false;
+        onDone();
+      };
+    };
+    answersEl.appendChild(b);
+  });
+}
+
+function askNextQuestion(onDone) {
+  if (nextQuestion >= questions.length) {
+    onDone();
+    return;
+  }
+  const q = questions[nextQuestion++];
+  openQuestion(q, onDone);
+}
+
+function resetPlayer() {
+  player.x = checkpoint.x;
+  player.y = checkpoint.y;
+  player.vx = 0;
+  player.vy = 0;
+}
+
+document.addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+  if ([" ", "arrowup", "arrowleft", "arrowright"].includes(e.key.toLowerCase())) e.preventDefault();
+});
+document.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+function overlaps(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x &&
+         a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function update() {
+  if (paused) return;
+
+  const left = keys["arrowleft"] || keys["a"];
+  const right = keys["arrowright"] || keys["d"];
+  const jump = keys[" "] || keys["arrowup"] || keys["w"];
+
+  player.vx = left ? -3.5 : right ? 3.5 : 0;
+  if (jump && player.onGround) {
+    player.vy = -11;
+    player.onGround = false;
+  }
+
+  player.vy += 0.48;
+  player.x += player.vx;
+  player.y += player.vy;
+  player.onGround = false;
+
+  for (const p of platforms) {
+    if (player.x < p.x + p.w && player.x + player.w > p.x &&
+        player.y + player.h > p.y && player.y + player.h < p.y + p.h + 12 &&
+        player.vy >= 0) {
+      player.y = p.y - player.h;
+      player.vy = 0;
+      player.onGround = true;
+    }
+  }
+
+  player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+
+  for (const t of tokens) {
+    if (!t.used && overlaps(player, {x:t.x-13, y:t.y-13, w:26, h:26})) {
+      t.used = true;
+      checkpoint = {x: Math.max(0, player.x - 20), y: player.y};
+      askNextQuestion(() => {});
+    }
+  }
+
+  if (player.y > canvas.height + 40) {
+    askNextQuestion(() => resetPlayer());
+  }
+
+  if (player.x > 850 && player.y + player.h >= 450) {
+    paused = true;
+    status.textContent = `Bane gennemført! Du fik ${score} rigtige svar ud af ${nextQuestion}.`;
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Baggrund
+  ctx.fillStyle = "#9edcf2";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#fff";
+  [[120,80],[410,120],[720,75]].forEach(([x,y]) => {
+    ctx.beginPath(); ctx.arc(x,y,22,0,Math.PI*2);
+    ctx.arc(x+25,y+4,17,0,Math.PI*2);
+    ctx.arc(x-22,y+8,15,0,Math.PI*2); ctx.fill();
+  });
+
+  // Platforme
+  for (const p of platforms) {
+    ctx.fillStyle = "#27723b";
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = "#55b950";
+    ctx.fillRect(p.x, p.y, p.w, 8);
+  }
+
+  // Spørgsmålstegn
+  for (const t of tokens) {
+    if (t.used) continue;
+    ctx.fillStyle = "#ffcc33";
+    ctx.fillRect(t.x-13, t.y-13, 26, 26);
+    ctx.fillStyle = "#523700";
+    ctx.font = "bold 21px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("?", t.x, t.y+7);
+  }
+
+  // Målflag
+  ctx.fillStyle = "#333";
+  ctx.fillRect(865, 390, 5, 60);
+  ctx.fillStyle = "#e63946";
+  ctx.beginPath();
+  ctx.moveTo(870,390); ctx.lineTo(900,400); ctx.lineTo(870,412); ctx.fill();
+
+  // Figur
+  ctx.fillStyle = "#e63946";
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(player.x+18, player.y+8, 5, 5);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#17243a";
+  ctx.font = "16px sans-serif";
+  ctx.fillText(`Rigtige svar: ${score}`, 14, 25);
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
