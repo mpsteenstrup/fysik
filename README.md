@@ -18,7 +18,8 @@ Vist som hjemmeside
 * [opgaver formelsamling](https://mpsteenstrup.github.io/fysik/opgaver/opgaver.html)
 * [krydsprodukt præsentation](https://mpsteenstrup.github.io/fysik/3g/3dVektorer.html)
 * [spil om energi](https://mpsteenstrup.github.io/fysik/energi/energi_spil.html)
-
+* [spil om em felter](https://mpsteenstrup.github.io/fysik/3g/pack_man_em_felter.html)
+* [Induktion eksperiment illusttration](https://mpsteenstrup.github.io/fysik/3g/induktion_visualisering.html)
 
 ## DIV
 

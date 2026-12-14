@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elektromagnetisk Induktion – Interaktiv Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+        canvas {
+            touch-action: none;
+            user-select: none;
+        }
+        /* Tilpasset range slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            border: 2px solid white;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 sm:px-6 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                    <span class="inline-block w-3 h-3 rounded-full bg-red-600"></span>
+                    Elektromagnetisk Induktion
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500">
+                    Faradays induktionslov: <span class="font-mono font-semibold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">U = -N · dΦ/dt</span>
+                </p>
+            </div>
+            
+            <!-- Hurtige handlinger -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btnDrop" class="bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                    Slip magnet (frit fald)
+                </button>
+                <button id="btnFlip" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-300 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                    Vend poler (<span id="poleLabel">N nederst</span>)
+                </button>
+                <button id="btnPause" title="Genvej: Mellemrum (Space)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-300 transition">
+                    Pause (Space)
+                </button>
+                <button id="btnReset" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-300 transition">
+                    Nulstil grafer
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hovedindhold -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+        
+        <!-- VENSTRE KOLONNE: Forsøgsopstilling (5 kolonner på desktop) -->
+        <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Forsøgsopstilling</span>
+                <div class="flex items-center gap-1.5 text-xs">
+                    <label for="speedSelect" class="text-slate-600 font-medium">Hastighed:</label>
+                    <select id="speedSelect" class="bg-white border border-slate-300 text-slate-800 text-xs font-medium rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="1">Normal (1.0x)</option>
+                        <option value="0.25">Slowmotion (0.25x)</option>
+                        <option value="0.1">Ekstra slowmotion (0.1x)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Canvas Container til røret og magneten -->
+            <div id="simContainer" class="relative flex-1 min-h-[420px] sm:min-h-[480px] bg-gradient-to-b from-slate-50 to-slate-100/80 flex items-center justify-center">
+                <canvas id="simCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+                
+                <!-- Flydende indikator for antal feltlinjer gennem spolen -->
+                <div class="absolute top-3 left-3 bg-white/95 backdrop-blur border border-slate-200 rounded-xl px-3 py-2 shadow-sm pointer-events-none">
+                    <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Feltlinjer gennem spole</div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="fluxCountDisplay" class="text-2xl font-bold text-amber-600">0</span>
+                        <span class="text-xs text-slate-500">linjer (Φ)</span>
+                    </div>
+                </div>
+
+                <!-- Hjælpetekst nederst i canvas -->
+                <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 bg-slate-900/75 text-white text-[11px] px-3 py-1 rounded-full pointer-events-none whitespace-nowrap">
+                    Træk i magneten eller brug skyderen herunder
+                </div>
+            </div>
+
+            <!-- Kontrolpanel under forsøgsopstillingen -->
+            <div class="p-4 bg-white border-t border-slate-200 space-y-3">
+                <div>
+                    <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+                        <span>Magnetens position (træk manuelt)</span>
+                        <span id="posValue" class="font-mono text-slate-800">-17.6 cm</span>
+                    </div>
+                    <input type="range" id="posSlider" min="-1" max="1" step="0.002" value="-0.88" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                        <span>Top (over spole)</span>
+                        <span>Midt i spole</span>
+                        <span>Bund (under spole)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- HØJRE KOLONNE: Pædagogisk forklaring + Realtidsgrafer (7 kolonner på desktop) -->
+        <section class="lg:col-span-7 flex flex-col gap-4 sm:gap-5">
+            
+            <!-- Dynamisk Pædagogisk Statusboks (fast højde så layoutet ikke hopper) -->
+            <div id="statusCard" class="bg-blue-50 border border-blue-200 rounded-2xl p-4 shadow-sm transition-colors duration-300 h-[132px] sm:h-[112px] flex items-center overflow-hidden shrink-0">
+                <div class="flex items-start gap-3 w-full">
+                    <div id="statusIcon" class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 font-bold text-lg shadow-sm mt-0.5">
+                        i
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 id="statusTitle" class="font-bold text-slate-900 text-sm sm:text-base truncate">
+                                Magneten er i ro over spolen
+                            </h2>
+                            <span id="statusBadge" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0">
+                                dΦ/dt = 0  ⇒  U = 0 mV
+                            </span>
+                        </div>
+                        <p id="statusText" class="text-xs sm:text-sm text-slate-700 mt-1 leading-snug line-clamp-3 sm:line-clamp-2">
+                            Slip magneten i frit fald eller træk den ned gennem spolen. Læg mærke til de gyldne feltlinjer, der skærer gennem spolens vindinger.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- Grafer Container (Logger Pro inspireret) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex-1 flex flex-col overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dataopsamling (Realtidsgrafer)</span>
+                    <div class="flex items-center gap-4 text-xs font-medium">
+                        <span class="flex items-center gap-1.5 text-amber-600">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Flux Φ(t)
+                        </span>
+                        <span class="flex items-center gap-1.5 text-red-600">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Spænding U(t)
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Graf 1: Flux -->
+                <div class="relative flex-1 min-h-[165px] border-b border-slate-200 p-2">
+                    <canvas id="fluxChartCanvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Graf 2: Induceret spænding -->
+                <div class="relative flex-1 min-h-[185px] p-2">
+                    <canvas id="voltChartCanvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+                        <!-- Live Måleværdier (Logger Pro stil) -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+                <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+                    <div class="text-[11px] font-medium text-slate-500">Hastighed (v)</div>
+                    <div id="velDisplay" class="text-base sm:text-xl font-bold font-mono text-slate-800 mt-0.5">0.00 m/s</div>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+                    <div class="text-[11px] font-medium text-slate-500">Magnetisk flux (Φ)</div>
+                    <div id="fluxDisplay" class="text-base sm:text-xl font-bold font-mono text-amber-600 mt-0.5">0.0 mWb</div>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+                    <div class="text-[11px] font-medium text-slate-500">Induceret spænding (U)</div>
+                    <div id="voltDisplay" class="text-base sm:text-xl font-bold font-mono text-red-600 mt-0.5">0.0 mV</div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        /**
+         * Fysik- og simulationsmodel for Elektromagnetisk Induktion
+         * Matcher forsøget: Stangmagnet falder/bevæges gennem et plastrør med en rød spole.
+         */
+
+        // --- DOM Elementer ---
+        const simCanvas = document.getElementById('simCanvas');
+        const simCtx = simCanvas.getContext('2d');
+        const fluxChartCanvas = document.getElementById('fluxChartCanvas');
+        const fluxCtx = fluxChartCanvas.getContext('2d');
+        const voltChartCanvas = document.getElementById('voltChartCanvas');
+        const voltCtx = voltChartCanvas.getContext('2d');
+
+        const posSlider = document.getElementById('posSlider');
+        const posValue = document.getElementById('posValue');
+        const btnDrop = document.getElementById('btnDrop');
+        const btnFlip = document.getElementById('btnFlip');
+        const poleLabel = document.getElementById('poleLabel');
+        const btnPause = document.getElementById('btnPause');
+        const btnReset = document.getElementById('btnReset');
+        const speedSelect = document.getElementById('speedSelect');
+
+        const fluxCountDisplay = document.getElementById('fluxCountDisplay');
+        const velDisplay = document.getElementById('velDisplay');
+        const fluxDisplay = document.getElementById('fluxDisplay');
+        const voltDisplay = document.getElementById('voltDisplay');
+
+        const statusCard = document.getElementById('statusCard');
+        const statusIcon = document.getElementById('statusIcon');
+        const statusTitle = document.getElementById('statusTitle');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+
+        // --- Fysiske & Simulationsvariabler ---
+        // Koordinatsystem: y = 0 er midt i spolen.
+        // y går fra -1.0 (top af rør, 20 cm over spole) til +1.0 (bund af rør, 20 cm under spole)
+        let state = {
+            y: -0.88,              // Position (-1 til +1, hvor 0 er spolens midte)
+            vy: 0,                 // Hastighed i normaliserede enheder pr. sekund
+            polarity: 1,           // 1 = Nord nederst (Syd øverst), -1 = Syd nederst (Nord øverst)
+            isDropping: false,     // Om magneten er i frit fald
+            isDragging: false,     // Om brugeren trækker i magneten
+            isPaused: false,       // Om simulationen er sat på pause
+            time: 0,               // Simulationstid i sekunder
+            flux: 0,               // Aktuel magnetisk flux gennem spolen
+            voltage: 0,            // Aktuel induceret spænding (mV)
+            activeLines: 0,        // Antal diskrete feltlinjer der skærer spolen lige nu
+            history: []            // Historik til grafer: { t, flux, voltage }
+        };
+
+        const MAX_HISTORY_TIME = 6.0; // Viser de seneste 6 sekunder på graferne
+        const COIL_HALF_HEIGHT = 0.08; // Spolens halve højde i normaliserede enheder
+        const MAGNET_HALF_HEIGHT = 0.14; // Magnetens halve længde
+        const TOTAL_FIELD_LINES = 16; // Antal illustrerede feltlinjer (8 par = 16 maksimalt)
+
+        // --- Beregning af magnetisk flux Φ(y) ---
+        // En stangmagnet i en spole giver en klokkeformet fluxkurve (fladet ud på toppen når magneten er helt inde i spolen)
+        function calculateFlux(y, polarity) {
+            // Vi modellerer fluxen som forskellen mellem bidraget fra de to poler (solenoide-model)
+            // Dette giver naturligt en jævn stigning fra lav flux i toppen til fladt plateau i midten
+            const L = MAGNET_HALF_HEIGHT * 1.15;
+            const R = 0.145; // Effektiv spolens radius tilpasset jævn indtrængen af feltlinjer
+            
+            const z1 = y + L; // Nederste pols afstand til spolens centrum
+            const z2 = y - L; // Øverste pols afstand til spolens centrum
+            
+            const term1 = z1 / Math.sqrt(z1 * z1 + R * R);
+            const term2 = z2 / Math.sqrt(z2 * z2 + R * R);
+            
+            // Flux er proportional med (term1 - term2)
+            const rawFlux = (term1 - term2) * 0.56; 
+            return polarity * rawFlux * 10.0; // Skaleret til pæne tal (maks ~ 10 mWb)
+        }
+
+        // Analytisk afledt dΦ/dy til præcis spændingsberegning og pædagogisk status
+        function calculateDFluxDy(y, polarity) {
+            const eps = 0.001;
+            return (calculateFlux(y + eps, polarity) - calculateFlux(y - eps, polarity)) / (2 * eps);
+        }
+
+        // --- Interaktion med Canvas (Træk magneten) ---
+        function getCanvasYFromEvent(e) {
+            const rect = simCanvas.getBoundingClientRect();
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const relY = (clientY - rect.top) / rect.height;
+            // Map pixel Y til [-1, 1] (med margin i top og bund)
+            const normY = (relY - 0.5) / 0.42;
+            return Math.max(-0.95, Math.min(0.95, normY));
+        }
+
+        function handlePointerDown(e) {
+            const clickY = getCanvasYFromEvent(e);
+            // Tjek om brugeren klikker tæt på magneten (eller bare klikker i røret for at flytte den)
+            if (Math.abs(clickY - state.y) < 0.25) {
+                state.isDragging = true;
+                state.isDropping = false;
+                state.vy = 0;
+                if (state.isPaused) togglePause();
+            }
+        }
+
+        function handlePointerMove(e) {
+            if (!state.isDragging) return;
+            e.preventDefault();
+            const targetY = getCanvasYFromEvent(e);
+            state.y = targetY;
+            posSlider.value = state.y;
+        }
+
+        function handlePointerUp() {
+            state.isDragging = false;
+        }
+
+        simCanvas.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('mousemove', handlePointerMove);
+        window.addEventListener('mouseup', handlePointerUp);
+
+        simCanvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+        window.addEventListener('touchmove', handlePointerMove, { passive: false });
+        window.addEventListener('touchend', handlePointerUp);
+
+        // --- UI Kontroller ---
+        posSlider.addEventListener('input', (e) => {
+            state.isDropping = false;
+            state.isDragging = true;
+            state.y = parseFloat(e.target.value);
+            if (state.isPaused) togglePause();
+        });
+        posSlider.addEventListener('change', () => {
+            state.isDragging = false;
+        });
+
+        btnDrop.addEventListener('click', () => {
+            if (state.isPaused) togglePause();
+            // Hvis magneten er længere nede end toppen, flyt den op til toppen først
+            if (state.y > -0.75) {
+                state.y = -0.88;
+                posSlider.value = state.y;
+            }
+            state.vy = 0;
+            state.isDropping = true;
+            state.isDragging = false;
+        });
+
+        btnFlip.addEventListener('click', () => {
+            state.polarity *= -1;
+            poleLabel.textContent = state.polarity === 1 ? 'N nederst' : 'S nederst';
+        });
+
+        function togglePause() {
+            state.isPaused = !state.isPaused;
+            btnPause.textContent = state.isPaused ? 'Fortsæt (Space)' : 'Pause (Space)';
+            btnPause.classList.toggle('bg-amber-100', state.isPaused);
+            btnPause.classList.toggle('border-amber-400', state.isPaused);
+            btnPause.classList.toggle('text-amber-900', state.isPaused);
+        }
+        btnPause.addEventListener('click', togglePause);
+
+        // Mellemrumstast (Space) til at pause/genoptage simulationen overalt
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+                e.preventDefault();
+                togglePause();
+            }
+        });
+
+        btnReset.addEventListener('click', () => {
+            state.history = [];
+            state.time = 0;
+            state.isDropping = false;
+            state.vy = 0;
+            state.y = -0.88;
+            posSlider.value = state.y;
+        });
+
+        // --- Responsiv Canvas Størrelse ---
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+            [simCanvas, fluxChartCanvas, voltChartCanvas].forEach(canvas => {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            });
+        }
+        window.addEventListener('resize', resizeCanvases);
+
+        // --- Tegn Forsøgsopstillingen (Venstre Canvas) ---
+        function drawSimulation() {
+            const width = simCanvas.width / (window.devicePixelRatio || 1);
+            const height = simCanvas.height / (window.devicePixelRatio || 1);
+            simCtx.clearRect(0, 0, width, height);
+
+            const centerX = width * 0.5;
+            const centerY = height * 0.5;
+            const scaleY = height * 0.42; // 1.0 enhed i y = 42% af canvas højde
+
+            const tubeWidth = Math.min(46, width * 0.14);
+            const magnetWidth = tubeWidth * 0.68;
+            const magnetHeight = MAGNET_HALF_HEIGHT * 2 * scaleY;
+            const magnetCenterY = centerY + state.y * scaleY;
+
+            const coilWidth = tubeWidth + 22;
+            const coilHeight = COIL_HALF_HEIGHT * 2 * scaleY;
+
+            // 1. Tegn bordplade og stativ-baggrund (diskret reference til billedet)
+            simCtx.fillStyle = '#e2e8f0';
+            simCtx.fillRect(0, height - 16, width, 16);
+
+            // 2. Tegn Plastrøret (bageste lag)
+            const tubeTop = centerY - 0.96 * scaleY;
+            const tubeHeight = 1.92 * scaleY;
+            simCtx.fillStyle = 'rgba(241, 245, 249, 0.9)';
+            simCtx.strokeStyle = '#94a3b8';
+            simCtx.lineWidth = 2;
+            simCtx.beginPath();
+            simCtx.roundRect(centerX - tubeWidth / 2, tubeTop, tubeWidth, tubeHeight, 6);
+            simCtx.fill();
+            simCtx.stroke();
+
+            // 3. Tegn bageste halvdel af den røde spole (så magneten passerer INDENI spolen)
+            simCtx.fillStyle = '#991b1b';
+            simCtx.beginPath();
+            simCtx.roundRect(centerX - coilWidth / 2, centerY - coilHeight / 2, coilWidth, coilHeight, 6);
+            simCtx.fill();
+
+            // 4. Tegn Magnetiske Feltlinjer & tæl hvor mange der går gennem spolen
+            // Vi tegner 8 aflange sløjfer på venstre side og 8 på højre side (i alt 16 linjer).
+            // Sløjferne er ekstra høje vertikalt og smalle horisontalt.
+            // Ved udgangspositionen (y = -0.88) når kun det længste yderpar (i = 8) ned gennem spolen (= 2 linjer).
+            // Når magneten bevæger sig ned mod spolen, skærer de øvrige 7 par trinvis ind:
+            // 2 -> 4 -> 6 -> 8 -> 10 -> 12 -> 14 -> 16 i midten af spolen.
+            let linesThroughCoil = 0;
+            const numLoopsPerSide = 8;
+            const normDistToCoil = Math.abs(state.y); // 0 i midten, 0.88 i udgangspositionen
+
+            for (let side of [-1, 1]) {
+                for (let i = 1; i <= numLoopsPerSide; i++) {
+                    // Smal vandret spredning ud til siderne (aflang form)
+                    const spreadX = (magnetWidth * 0.46) + Math.pow(i, 1.06) * (width * 0.0125);
+                    
+                    // Stor lodret rækkevidde i normaliserede enheder:
+                    // i = 8 (1. par): når ca. 0.94 (så ved start y = -0.88 er præcis 2 linjer aktive!)
+                    // i = 7 (2. par): når ca. 0.825 (4 linjer)
+                    // i = 6 (3. par): når ca. 0.71 (6 linjer)
+                    // i = 5 (4. par): når ca. 0.595 (8 linjer)
+                    // i = 4 (5. par): når ca. 0.48 (10 linjer)
+                    // i = 3 (6. par): når ca. 0.365 (12 linjer)
+                    // i = 2 (7. par): når ca. 0.25 (14 linjer)
+                    // i = 1 (8. par): når ca. 0.135 (16 linjer når magneten er inde i spolen!)
+                    const reachNormY = 0.02 + i * 0.115;
+                    const spreadY = reachNormY * scaleY;
+
+                    // En feltlinje skærer gennem spolen, når magnetens afstand til spolen er mindre end sløjfens lodrette rækkevidde
+                    const isThreadingCoil = normDistToCoil <= reachNormY;
+
+                    if (isThreadingCoil) {
+                        linesThroughCoil++;
+                    }
+
+                    // Stil for feltlinjen: Fremhævet gylden/orange hvis den går gennem spolen, ellers diskret blågrå
+                    simCtx.save();
+                    if (isThreadingCoil) {
+                        simCtx.strokeStyle = '#f59e0b'; // Klar amber/guld
+                        simCtx.lineWidth = 2.3;
+                        simCtx.shadowColor = 'rgba(245, 158, 11, 0.35)';
+                        simCtx.shadowBlur = 6;
+                    } else {
+                        simCtx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
+                        simCtx.lineWidth = 1.3;
+                    }
+
+                    // Tegn aflang dipol-feltlinje med Bezier-kurve fra pol til pol
+                    const poleOffset = magnetHeight * 0.43;
+                    const startX = centerX + side * (magnetWidth * 0.14 * (i / numLoopsPerSide));
+                    const topPoleY = magnetCenterY - poleOffset;
+                    const botPoleY = magnetCenterY + poleOffset;
+
+                    // Bezier-kontrolpunkt i y-retning tilpasset så kurvens yderpunkt matcher spreadY
+                    const ctrlOffsetY = Math.max(0, (spreadY - poleOffset) * 1.33);
+
+                    simCtx.beginPath();
+                    simCtx.moveTo(startX, topPoleY);
+                    simCtx.bezierCurveTo(
+                        centerX + side * spreadX, topPoleY - ctrlOffsetY,
+                        centerX + side * spreadX, botPoleY + ctrlOffsetY,
+                        startX, botPoleY
+                    );
+                    simCtx.stroke();
+
+                    // Tegn retningspil midt på feltlinjen (fra Nord til Syd)
+                    const midCurveX = centerX + side * (spreadX * 0.76 + (magnetWidth * 0.14 * (i / numLoopsPerSide)) * 0.24);
+                    const midCurveY = magnetCenterY;
+                    const arrowDir = state.polarity === 1 ? -1 : 1;
+
+                    simCtx.fillStyle = isThreadingCoil ? '#d97706' : 'rgba(100, 116, 139, 0.45)';
+                    simCtx.beginPath();
+                    simCtx.moveTo(midCurveX, midCurveY + arrowDir * 5);
+                    simCtx.lineTo(midCurveX - 3.5, midCurveY - arrowDir * 3);
+                    simCtx.lineTo(midCurveX + 3.5, midCurveY - arrowDir * 3);
+                    simCtx.closePath();
+                    simCtx.fill();
+
+                    simCtx.restore();
+                }
+            }
+
+            state.activeLines = linesThroughCoil;
+            fluxCountDisplay.textContent = linesThroughCoil;
+
+            // 5. Tegn Stangmagneten
+            const magTop = magnetCenterY - magnetHeight / 2;
+            const halfMagH = magnetHeight / 2;
+
+            // Øverste halvdel
+            const topIsNorth = state.polarity === -1;
+            simCtx.fillStyle = topIsNorth ? '#ef4444' : '#3b82f6';
+            simCtx.beginPath();
+            simCtx.roundRect(centerX - magnetWidth / 2, magTop, magnetWidth, halfMagH, [5, 5, 0, 0]);
+            simCtx.fill();
+
+            // Nederste halvdel
+            simCtx.fillStyle = topIsNorth ? '#3b82f6' : '#ef4444';
+            simCtx.beginPath();
+            simCtx.roundRect(centerX - magnetWidth / 2, magTop + halfMagH, magnetWidth, halfMagH, [0, 0, 5, 5]);
+            simCtx.fill();
+
+            // Magnet kant & glans
+            simCtx.strokeStyle = '#1e293b';
+            simCtx.lineWidth = 1.5;
+            simCtx.beginPath();
+            simCtx.roundRect(centerX - magnetWidth / 2, magTop, magnetWidth, magnetHeight, 5);
+            simCtx.stroke();
+
+            // Pol-bogstaver (N og S)
+            simCtx.fillStyle = '#ffffff';
+            simCtx.font = 'bold 13px Inter, sans-serif';
+            simCtx.textAlign = 'center';
+            simCtx.textBaseline = 'middle';
+            simCtx.fillText(topIsNorth ? 'N' : 'S', centerX, magTop + halfMagH * 0.5);
+            simCtx.fillText(topIsNorth ? 'S' : 'N', centerX, magTop + halfMagH * 1.5);
+
+            // 6. Tegn forreste vindinger af den røde spole (kobber/rød tråd som på billedet)
+            simCtx.save();
+            const coilLeft = centerX - coilWidth / 2;
+            const coilTop = centerY - coilHeight / 2;
+            
+            // Spole-krop
+            const grad = simCtx.createLinearGradient(coilLeft, 0, coilLeft + coilWidth, 0);
+            grad.addColorStop(0, '#b91c1c');
+            grad.addColorStop(0.3, '#ef4444');
+            grad.addColorStop(0.7, '#dc2626');
+            grad.addColorStop(1, '#991b1b');
+            
+            simCtx.fillStyle = grad;
+            simCtx.strokeStyle = '#7f1d1d';
+            simCtx.lineWidth = 1.5;
+            simCtx.beginPath();
+            simCtx.roundRect(coilLeft, coilTop, coilWidth, coilHeight, 5);
+            simCtx.fill();
+            simCtx.stroke();
+
+            // Vindinger (vandrette linjer på spolen)
+            simCtx.strokeStyle = 'rgba(254, 202, 202, 0.45)';
+            simCtx.lineWidth = 1;
+            const numWindings = 7;
+            for (let w = 1; w < numWindings; w++) {
+                const wy = coilTop + (coilHeight / numWindings) * w;
+                simCtx.beginPath();
+                simCtx.moveTo(coilLeft + 2, wy);
+                simCtx.lineTo(coilLeft + coilWidth - 2, wy);
+                simCtx.stroke();
+            }
+
+            // Ledninger ud til spændingsmåleren (rød og sort ledning som på billedet)
+            simCtx.lineWidth = 2.5;
+            // Rød ledning
+            simCtx.strokeStyle = '#dc2626';
+            simCtx.beginPath();
+            simCtx.moveTo(coilLeft + coilWidth, centerY - 6);
+            simCtx.bezierCurveTo(coilLeft + coilWidth + 35, centerY - 6, width - 30, height * 0.72, width, height * 0.75);
+            simCtx.stroke();
+
+            // Sort ledning
+            simCtx.strokeStyle = '#1e293b';
+            simCtx.beginPath();
+            simCtx.moveTo(coilLeft + coilWidth, centerY + 6);
+            simCtx.bezierCurveTo(coilLeft + coilWidth + 30, centerY + 14, width - 35, height * 0.80, width, height * 0.83);
+            simCtx.stroke();
+
+            // Label "Spole (N vindinger)"
+            simCtx.fillStyle = '#475569';
+            simCtx.font = '600 11px Inter, sans-serif';
+            simCtx.textAlign = 'right';
+            simCtx.fillText('Spole', coilLeft - 8, centerY);
+            simCtx.restore();
+        }
+
+        // --- Tegn Grafer (Højre Canvas) ---
+        function drawTimeGraph(ctx, canvas, dataKey, title, unit, color, yMin, yMax) {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+            ctx.clearRect(0, 0, width, height);
+
+            const padLeft = 48;
+            const padRight = 16;
+            const padTop = 24;
+            const padBottom = 22;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+
+            // Baggrundsgitter
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 1;
+            const gridRows = 4;
+            for (let r = 0; r <= gridRows; r++) {
+                const gy = padTop + (plotH / gridRows) * r;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, gy);
+                ctx.lineTo(padLeft + plotW, gy);
+                ctx.stroke();
+            }
+
+            // Nul-linje
+            const zeroY = padTop + plotH * (yMax / (yMax - yMin));
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(padLeft, zeroY);
+            ctx.lineTo(padLeft + plotW, zeroY);
+            ctx.stroke();
+
+            // Y-akse labels
+            ctx.fillStyle = '#64748b';
+            ctx.font = '10px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(yMax.toFixed(0), padLeft - 6, padTop);
+            ctx.fillText('0', padLeft - 6, zeroY);
+            ctx.fillText(yMin.toFixed(0), padLeft - 6, padTop + plotH);
+
+            // Graftitel
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${title} [${unit}]`, padLeft, 11);
+
+            // X-akse label
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('Tid t (s)', padLeft + plotW, height - 7);
+
+            // Tegn kurven
+            if (state.history.length > 1) {
+                const latestT = state.history[state.history.length - 1].t;
+                const startT = Math.max(0, latestT - MAX_HISTORY_TIME);
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(padLeft, padTop, plotW, plotH);
+                ctx.clip();
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2.5;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+
+                let started = false;
+                for (let i = 0; i < state.history.length; i++) {
+                    const pt = state.history[i];
+                    if (pt.t < startT) continue;
+
+                    const px = padLeft + ((pt.t - startT) / MAX_HISTORY_TIME) * plotW;
+                    const normVal = (pt[dataKey] - yMin) / (yMax - yMin);
+                    const py = padTop + plotH * (1 - normVal);
+
+                    if (!started) {
+                        ctx.moveTo(px, py);
+                        started = true;
+                    } else {
+                        ctx.lineTo(px, py);
+                    }
+                }
+                ctx.stroke();
+
+                // Tegn aktivt punkt for enden af kurven
+                const lastPt = state.history[state.history.length - 1];
+                const lastX = padLeft + ((lastPt.t - startT) / MAX_HISTORY_TIME) * plotW;
+                const lastNorm = (lastPt[dataKey] - yMin) / (yMax - yMin);
+                const lastY = padTop + plotH * (1 - lastNorm);
+
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        // --- Opdater Pædagogisk Forklaringsboks ---
+        function updateEducationalStatus() {
+            const speed = Math.abs(state.vy);
+            const distFromCenter = Math.abs(state.y);
+            const isMoving = speed > 0.03;
+
+            // Sæt farvetema og tekst baseret på fysikken lige nu
+            if (!isMoving) {
+                statusCard.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm transition-colors duration-300 h-[132px] sm:h-[112px] flex items-center overflow-hidden shrink-0';
+                statusIcon.className = 'w-9 h-9 rounded-xl bg-slate-600 text-white flex items-center justify-center shrink-0 font-bold text-lg shadow-sm mt-0.5';
+                statusIcon.textContent = '=';
+                statusTitle.textContent = 'Ingen bevægelse: Antallet af feltlinjer er konstant';
+                statusBadge.textContent = 'dΦ/dt = 0  ⇒  U = 0 mV';
+                statusText.textContent = distFromCenter < 0.12
+                    ? 'Magneten holder stille midt i spolen. Selvom der er mange feltlinjer gennem spolen, ændrer antallet sig ikke – derfor induceres der ingen spænding.'
+                    : 'Magneten ligger stille. Ifølge Faradays lov kræver induktion en ændring i magnetisk flux (dΦ/dt ≠ 0). Prøv at slippe eller trække magneten.';
+            } else if (distFromCenter < 0.065) {
+                // Præcis i midten af spolen!
+                statusCard.className = 'bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm transition-colors duration-300 h-[132px] sm:h-[112px] flex items-center overflow-hidden shrink-0';
+                statusIcon.className = 'w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 font-bold text-lg shadow-sm mt-0.5';
+                statusIcon.textContent = '0';
+                statusTitle.textContent = 'Magneten er midt i spolen: Feltlinjerne er kortvarigt konstante!';
+                statusBadge.textContent = 'Maksimal Φ, men dΦ/dt ≈ 0 ⇒ U ≈ 0';
+                statusText.textContent = 'Lige nu omslutter spolen det maksimale antal feltlinjer. Fordi fluxkurven Φ(t) har toppunkt her, er hældningen 0, og spændingen skifter fortegn!';
+            } else if ((state.y < 0 && state.vy > 0) || (state.y > 0 && state.vy < 0)) {
+                // Magneten nærmer sig spolen
+                statusCard.className = 'bg-blue-50 border border-blue-200 rounded-2xl p-4 shadow-sm transition-colors duration-300 h-[132px] sm:h-[112px] flex items-center overflow-hidden shrink-0';
+                statusIcon.className = 'w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 font-bold text-lg shadow-sm mt-0.5';
+                statusIcon.textContent = '↗';
+                statusTitle.textContent = 'Magneten nærmer sig spolen: Antallet af feltlinjer stiger';
+                statusBadge.textContent = `U = ${state.voltage.toFixed(0)} mV`;
+                statusText.textContent = 'Flere og flere feltlinjer skærer ind gennem spolen. Den hurtige stigning i magnetisk flux (dΦ/dt) inducerer et spændingsudslag.';
+            } else {
+                // Magneten bevæger sig væk fra spolen
+                statusCard.className = 'bg-red-50 border border-red-200 rounded-2xl p-4 shadow-sm transition-colors duration-300 h-[132px] sm:h-[112px] flex items-center overflow-hidden shrink-0';
+                statusIcon.className = 'w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 font-bold text-lg shadow-sm mt-0.5';
+                statusIcon.textContent = '↘';
+                statusTitle.textContent = 'Magneten bevæger sig væk: Antallet af feltlinjer aftager';
+                statusBadge.textContent = `U = ${state.voltage.toFixed(0)} mV`;
+                statusText.textContent = 'Feltlinjerne trækkes ud af spolen igen. Fordi fluxen nu falder (modsat fortegn på dΦ/dt), får spændingen det modsatte udslag – og er større ved frit fald pga. højere fart!';
+            }
+        }
+
+        // --- Hoved-simulationsloop ---
+        let lastTimestamp = null;
+        let prevY = state.y;
+
+        function animate(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            let dt = (timestamp - lastTimestamp) / 1000;
+            lastTimestamp = timestamp;
+            dt = Math.min(dt, 0.05); // Sikkerhed mod store tidsspring ved tab-skift
+
+            if (!state.isPaused) {
+                const timeScale = parseFloat(speedSelect.value) || 1.0;
+                const simDt = dt * timeScale;
+                state.time += simDt;
+
+                if (state.isDropping) {
+                    // Tyngdeacceleration ned gennem røret
+                    const gravity = 2.1; // Tilpasset visuelt og fysisk (giver tydelig forskel på 1. og 2. top)
+                    state.vy += gravity * simDt;
+                    state.y += state.vy * simDt;
+
+                    // Stop ved bunden af røret
+                    if (state.y >= 0.88) {
+                        state.y = 0.88;
+                        state.vy = 0;
+                        state.isDropping = false;
+                    }
+                    posSlider.value = state.y;
+                } else if (state.isDragging) {
+                    // Beregn hastighed ud fra brugerens træk
+                    state.vy = simDt > 0 ? (state.y - prevY) / simDt : 0;
+                    // Begræns ekstreme hop fra mus
+                    state.vy = Math.max(-4.5, Math.min(4.5, state.vy));
+                } else {
+                    state.vy = 0;
+                }
+
+                prevY = state.y;
+
+                // Beregn Flux Φ og Induceret Spænding U = -N * dΦ/dt = -N * (dΦ/dy) * vy
+                state.flux = calculateFlux(state.y, state.polarity);
+                const dPhiDy = calculateDFluxDy(state.y, state.polarity);
+                const N_turns = 4.2; // Skaleringsfaktor for antal vindinger
+                const rawVoltage = -N_turns * dPhiDy * state.vy;
+                
+                // Let udglatning så manuel mussetræk giver en flot kurve ligesom på Logger Pro
+                state.voltage = state.voltage * 0.35 + rawVoltage * 0.65;
+
+                // Gem datapunkt til graferne
+                state.history.push({
+                    t: state.time,
+                    flux: state.flux,
+                    voltage: state.voltage
+                });
+
+                // Fjern gamle datapunkter uden for tidsvinduet
+                while (state.history.length > 0 && state.history[0].t < state.time - MAX_HISTORY_TIME - 0.5) {
+                    state.history.shift();
+                }
+
+                // Opdater talværdier i UI
+                const cmPos = (state.y * 20).toFixed(1);
+                posValue.textContent = `${cmPos > 0 ? '+' : ''}${cmPos} cm`;
+                velDisplay.textContent = `${(state.vy * 0.4).toFixed(2)} m/s`;
+                fluxDisplay.textContent = `${state.flux.toFixed(1)} mWb`;
+                voltDisplay.textContent = `${state.voltage.toFixed(0)} mV`;
+
+                updateEducationalStatus();
+            }
+
+            // Tegn alt
+            drawSimulation();
+            drawTimeGraph(fluxCtx, fluxChartCanvas, 'flux', 'Magnetisk flux gennem spolen Φ(t)', 'mWb', '#d97706', -12, 12);
+            drawTimeGraph(voltCtx, voltChartCanvas, 'voltage', 'Induceret spænding U(t) = -N · dΦ/dt', 'mV', '#dc2626', -320, 320);
+
+            requestAnimationFrame(animate);
+        }
+
+        // Start simulationen ved indlæsning
+        window.onload = function () {
+            resizeCanvases();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

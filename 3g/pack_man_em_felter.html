@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Elektro-Pac: Fysik A Arkade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #060b19;
+            --neon-cyan: #22d3ee;
+            --neon-amber: #fbbf24;
+            --neon-purple: #a855f7;
+            --neon-emerald: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-deep);
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 18% 18%, rgba(34, 211, 238, 0.11) 0%, transparent 42%),
+                radial-gradient(circle at 82% 82%, rgba(168, 85, 247, 0.11) 0%, transparent 42%);
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .arcade-frame {
+            box-shadow:
+                0 0 0 1px rgba(34, 211, 238, 0.28),
+                0 0 36px rgba(34, 211, 238, 0.14),
+                inset 0 0 24px rgba(6, 11, 25, 0.85);
+        }
+
+        .arcade-btn {
+            transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+            user-select: none;
+        }
+
+        .arcade-btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
+        .arcade-btn:active:not(:disabled) {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+            border-radius: 0.75rem;
+        }
+
+        #gameCanvas:focus {
+            box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.7);
+        }
+
+        /* Pæn scrollbar i modaler på små skærme */
+        .modal-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .modal-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 9999px;
+        }
+        .modal-scroll::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.8);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen p-2 sm:p-4">
+
+    <!-- ===================================================================== -->
+    <!-- TOP HUD BAR                                                           -->
+    <!-- ===================================================================== -->
+    <header class="w-full max-w-5xl bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 mb-2 sm:mb-3 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+        <!-- Brand & Bane-indikator -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-md shrink-0">
+                ⚡
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-extrabold text-sm sm:text-base tracking-tight text-white">ELEKTRO-PAC</h1>
+                    <span id="hudLevelBadge" class="px-2 py-0.5 text-[11px] font-mono-tech font-bold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                        BANE 1 / 3
+                    </span>
+                </div>
+                <p id="hudLevelSubtitle" class="text-[11px] sm:text-xs text-slate-400 truncate max-w-[200px] sm:max-w-xs">
+                    Coulombs lov &amp; elektrisk felt
+                </p>
+            </div>
+        </div>
+
+        <!-- Status-tællere (Liv, Knudepunkter, Score) -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Liv -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5" title="Tilbageværende liv">
+                <span class="text-[10px] uppercase tracking-wider text-slate-400 hidden md:inline">Liv</span>
+                <div id="hudLives" class="flex items-center gap-0.5 text-sm sm:text-base">
+                    <span>❤️</span><span>❤️</span><span>❤️</span>
+                </div>
+            </div>
+
+            <!-- Kvanteknudepunkter -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5" title="Låste kvanteknudepunkter">
+                <span class="text-amber-400 text-sm">💠</span>
+                <span id="hudNodes" class="font-mono-tech font-bold text-xs sm:text-sm text-amber-300">0 / 4</span>
+            </div>
+
+            <!-- Score -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+                <span class="text-[10px] uppercase tracking-wider text-slate-400 hidden sm:inline">Point</span>
+                <span id="hudScore" class="font-mono-tech font-bold text-xs sm:text-sm text-emerald-400">0</span>
+            </div>
+
+            <!-- Formelsamling knap -->
+            <button type="button" onclick="toggleFormulaModal(true)" class="arcade-btn bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/50 text-indigo-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5">
+                <span>📐</span>
+                <span class="hidden sm:inline">Formler</span>
+            </button>
+
+            <!-- Hjemskærm knap -->
+            <button type="button" onclick="showHomeScreen()" class="arcade-btn bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1" title="Tilbage til baneoversigt">
+                <span>🏠</span>
+                <span class="hidden md:inline">Menu</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN GAME AREA (CANVAS + STATUS STRIP)                                -->
+    <!-- ===================================================================== -->
+    <main class="w-full max-w-5xl flex-1 flex flex-col items-center justify-center my-auto">
+        <!-- Statusbjælke over lærredet -->
+        <div class="w-full flex items-center justify-between px-2 mb-1.5 text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+                <span id="powerStatusIndicator" class="hidden px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-200 font-mono-tech font-bold animate-pulse">
+                    ⚡ FELT INVERTERET: <span id="powerTimerText">8.0s</span>
+                </span>
+                <span id="hintStripText" class="text-slate-400">
+                    Brug <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono-tech text-[11px]">↑↓←→</kbd> eller <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono-tech text-[11px]">WASD</kbd> • Spis alle prikker &amp; 4 kvanteknudepunkter 💠
+                </span>
+            </div>
+            <button type="button" id="soundToggleBtn" onclick="toggleSound()" class="text-slate-400 hover:text-white transition-colors font-mono-tech text-xs px-2 py-0.5 rounded bg-slate-900/80 border border-slate-800">
+                🔊 Lyd: TIL
+            </button>
+        </div>
+
+        <!-- Spil-container -->
+        <div id="canvasWrapper" class="w-full bg-slate-950 rounded-2xl p-1.5 sm:p-2 arcade-frame border border-slate-800 relative flex items-center justify-center">
+            <canvas id="gameCanvas" tabindex="0" aria-label="Elektro-Pac spilleplade"></canvas>
+        </div>
+
+        <!-- Touch / On-screen D-Pad (altid tilgængelig som backup & på mobil) -->
+        <div class="mt-3 flex flex-col items-center select-none">
+            <div class="grid grid-cols-3 gap-2 w-44 sm:w-48">
+                <div></div>
+                <button type="button" onpointerdown="handleDpadInput(0, -1, event)" class="arcade-btn bg-slate-800/90 active:bg-cyan-600 border border-slate-600/80 rounded-xl h-11 flex items-center justify-center text-white text-lg font-bold shadow" aria-label="Op">
+                    ▲
+                </button>
+                <div></div>
+                <button type="button" onpointerdown="handleDpadInput(-1, 0, event)" class="arcade-btn bg-slate-800/90 active:bg-cyan-600 border border-slate-600/80 rounded-xl h-11 flex items-center justify-center text-white text-lg font-bold shadow" aria-label="Venstre">
+                    ◀
+                </button>
+                <button type="button" onpointerdown="handleDpadInput(0, 1, event)" class="arcade-btn bg-slate-800/90 active:bg-cyan-600 border border-slate-600/80 rounded-xl h-11 flex items-center justify-center text-white text-lg font-bold shadow" aria-label="Ned">
+                    ▼
+                </button>
+                <button type="button" onpointerdown="handleDpadInput(1, 0, event)" class="arcade-btn bg-slate-800/90 active:bg-cyan-600 border border-slate-600/80 rounded-xl h-11 flex items-center justify-center text-white text-lg font-bold shadow" aria-label="Højre">
+                    ▶
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: HJEMSKÆRM & BANEVÆLGER                                       -->
+    <!-- ===================================================================== -->
+    <div id="startModal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+        <div class="w-full max-w-3xl max-h-[92dvh] overflow-y-auto modal-scroll bg-slate-900 border border-cyan-500/40 rounded-3xl p-5 sm:p-7 shadow-2xl">
+            <!-- Header -->
+            <div class="text-center mb-5">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs font-mono-tech font-bold mb-2.5">
+                    <span>FYSIK A</span>
+                    <span>•</span>
+                    <span>ELEKTROMAGNETISME</span>
+                </div>
+                <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-1.5">
+                    ELEKTRO-PAC
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
+                    Styr en ladet partikel gennem tre elektromagnetiske labyrinter. Indsaml energikvanter, oplås kvanteknudepunkter og mestre Fysik A!
+                </p>
+            </div>
+
+            <!-- 3 Baner Oversigt & Banevælger -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-2.5 px-0.5">
+                    <span class="text-xs font-mono-tech uppercase tracking-wider text-slate-400 font-semibold">
+                        Vælg startbane (gennemførte baner låses op)
+                    </span>
+                    <button type="button" id="resetProgressBtn" onclick="resetSavedProgress()" class="hidden text-xs text-slate-400 hover:text-rose-400 underline transition-colors">
+                        Nulstil fremskridt
+                    </button>
+                </div>
+
+                <div id="levelSelectGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
+                    <!-- Fyldes dynamisk af renderHomeScreen() -->
+                </div>
+            </div>
+
+            <!-- Spilleregler -->
+            <div class="bg-slate-950/70 rounded-2xl p-4 mb-5 border border-slate-800 space-y-2.5 text-xs sm:text-sm text-slate-300">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-amber-400 text-base leading-none mt-0.5">💠</span>
+                    <span><strong class="text-white">Kvanteknudepunkter:</strong> Lås de 4 lysende knudepunkter op med fysikspørgsmål og spis alle energiprikker for at gennemføre banen.</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-rose-400 text-base leading-none mt-0.5">❤️</span>
+                    <span><strong class="text-white">3 Liv &amp; Redningsforsøg:</strong> Bliver du fanget af en fjende, får du et <em>redningsspørgsmål</em>! Svarer du rigtigt, overlever du. Svarer du forkert, mister du 1 liv. Ved 0 liv vender du tilbage til hjemskærmen og kan fortsætte på din oplåste bane.</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-cyan-400 text-base leading-none mt-0.5">⚡</span>
+                    <span><strong class="text-white">Felt-inverter (Power-up):</strong> De store blinkende energikugler vender feltet i 8 sekunder, så du kan indfange fjenderne for ekstra bonuspoint!</span>
+                </div>
+            </div>
+
+            <!-- Primær startknap -->
+            <button type="button" id="startPrimaryBtn" onclick="startSelectedLevel()" class="arcade-btn w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-extrabold text-sm sm:text-base tracking-wide shadow-lg border border-cyan-300/40">
+                START BANE 1 ▶
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: FYSIK-SPØRGSMÅL (KNUDEPUNKT ELLER REDNINGSFORSØG)            -->
+    <!-- ===================================================================== -->
+    <div id="questionModal" class="hidden fixed inset-0 z-50 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+        <div class="w-full max-w-2xl max-h-[92dvh] overflow-y-auto modal-scroll bg-slate-900 border border-slate-700 rounded-3xl p-5 sm:p-6 shadow-2xl">
+            <!-- Top-badge -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <span id="qContextBadge" class="px-3 py-1 rounded-full text-xs font-mono-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                    💠 KVANTEKNUDEPUNKT
+                </span>
+                <span id="qTopicBadge" class="text-xs font-mono-tech text-slate-400">
+                    Emne: Coulombs lov
+                </span>
+            </div>
+
+            <!-- Spørgsmålstekst -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-4">
+                <p id="qText" class="text-sm sm:text-base font-medium text-white leading-relaxed"></p>
+                <!-- Valgfri visuel illustration (fx højrehåndsregel / felt) -->
+                <div id="qDiagramContainer" class="hidden mt-3 pt-3 border-t border-slate-800/80 flex justify-center"></div>
+            </div>
+
+            <!-- Indbygget Fysik-lommeregner (vises især på Bane 3 eller ved regneopgaver) -->
+            <div id="calcWidget" class="hidden mb-4 bg-slate-950/90 border border-indigo-500/40 rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-mono-tech font-bold text-indigo-300 uppercase tracking-wider">
+                        🧮 Hurtig-lommeregner (brug fx 1.6e-19, *, /, +, -, (, ))
+                    </span>
+                    <button type="button" onclick="toggleFormulaModal(true)" class="text-[11px] text-cyan-400 hover:underline font-mono-tech">
+                        Se konstanter &amp; formler ↗
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <input id="calcInput" type="text" placeholder="F.eks. (1.6e-19 * 4.0e5 * 0.25)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-mono-tech text-white focus:outline-none focus:border-cyan-400" onkeydown="if(event.key==='Enter'){event.preventDefault();runMiniCalc();}">
+                    <button type="button" onclick="runMiniCalc()" class="arcade-btn px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
+                        Beregn
+                    </button>
+                </div>
+                <div id="calcOutput" class="mt-1.5 text-xs font-mono-tech text-emerald-300 min-h-[1.1rem]"></div>
+            </div>
+
+            <!-- Svarmuligheder -->
+            <div id="qOptions" class="grid grid-cols-1 gap-2.5 mb-4"></div>
+
+            <!-- Feedback & Forklaring (vises efter svar) -->
+            <div id="qFeedbackBox" class="hidden rounded-2xl p-4 mb-4 border text-xs sm:text-sm leading-relaxed">
+                <div id="qFeedbackTitle" class="font-bold text-sm sm:text-base mb-1"></div>
+                <div id="qFeedbackExplanation" class="text-slate-200"></div>
+            </div>
+
+            <!-- Fortsæt-knap -->
+            <button type="button" id="qContinueBtn" onclick="closeQuestionModal()" class="hidden arcade-btn w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold text-sm sm:text-base shadow-lg">
+                FORTSÆT SPILLET ▶
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: BANE GENNEMFØRT / GAME OVER / SEJR                           -->
+    <!-- ===================================================================== -->
+    <div id="endModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+        <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-6 sm:p-7 text-center shadow-2xl">
+            <div id="endEmoji" class="text-5xl mb-3">🏆</div>
+            <h2 id="endTitle" class="text-xl sm:text-2xl font-extrabold text-white mb-2">BANE GENNEMFØRT!</h2>
+            <p id="endDesc" class="text-xs sm:text-sm text-slate-300 mb-5 leading-relaxed"></p>
+
+            <div class="grid grid-cols-2 gap-3 bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 mb-6">
+                <div>
+                    <div class="text-[11px] uppercase tracking-wider text-slate-400">Samlet Score</div>
+                    <div id="endScoreVal" class="font-mono-tech font-extrabold text-lg sm:text-xl text-emerald-400">0</div>
+                </div>
+                <div>
+                    <div class="text-[11px] uppercase tracking-wider text-slate-400">Rigtige Fysiksvar</div>
+                    <div id="endAccuracyVal" class="font-mono-tech font-extrabold text-lg sm:text-xl text-cyan-400">0 / 0</div>
+                </div>
+            </div>
+
+            <button type="button" id="endActionBtn" onclick="handleEndAction()" class="arcade-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-extrabold text-sm sm:text-base shadow-lg">
+                FORTSÆT ▶
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: FYSIK A FORMELSAMLING & KONSTANTER                           -->
+    <!-- ===================================================================== -->
+    <div id="formulaModal" class="hidden fixed inset-0 z-[60] bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+        <div class="w-full max-w-2xl max-h-[90dvh] overflow-y-auto modal-scroll bg-slate-900 border border-indigo-500/50 rounded-3xl p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">📐</span>
+                    <h3 class="font-extrabold text-base sm:text-lg text-white">Fysik A – Formelsamling &amp; Konstanter</h3>
+                </div>
+                <button type="button" onclick="toggleFormulaModal(false)" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">
+                    Luk ✕
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm mb-4">
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
+                    <div class="text-cyan-400 font-bold mb-1">1. Coulombs lov</div>
+                    <div class="font-mono-tech text-white font-bold mb-1">F<sub>C</sub> = k<sub>e</sub> · |q<sub>1</sub> · q<sub>2</sub>| / r²</div>
+                    <p class="text-slate-400 text-xs">Ens fortegn frastøder hinanden; modsatte fortegn tiltrækker hinanden.</p>
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
+                    <div class="text-cyan-400 font-bold mb-1">2. Homogent elektrisk felt</div>
+                    <div class="font-mono-tech text-white font-bold mb-1">E = U / d &nbsp;&nbsp;og&nbsp;&nbsp; F<sub>el</sub> = q · E</div>
+                    <p class="text-slate-400 text-xs">Feltlinjer peger fra + mod −. Positiv ladning påvirkes med feltet; negativ mod feltet.</p>
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
+                    <div class="text-purple-400 font-bold mb-1">3. Lorentz-kraften (magnetfelt)</div>
+                    <div class="font-mono-tech text-white font-bold mb-1">F<sub>L</sub> = q · v · B · sin(θ)</div>
+                    <p class="text-slate-400 text-xs">Vektorform: <strong>F</strong> = q · (<strong>v</strong> × <strong>B</strong>). Brug højrehåndsreglen for q &gt; 0 (vend retning for q &lt; 0).</p>
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
+                    <div class="text-purple-400 font-bold mb-1">4. Cirkelbevægelse i B-felt</div>
+                    <div class="font-mono-tech text-white font-bold mb-1">r = (m · v) / (|q| · B)</div>
+                    <p class="text-slate-400 text-xs">Når <strong>v</strong> ⊥ <strong>B</strong>, virker Lorentz-kraften som centripetalkraft (F<sub>L</sub> = m·v²/r).</p>
+                </div>
+            </div>
+
+            <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-2xl p-3.5 text-xs">
+                <div class="font-bold text-indigo-300 mb-1.5">Vigtige fysiske konstanter:</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono-tech text-slate-200">
+                    <div>• Elementarladning: e = 1,60 · 10⁻¹⁹ C</div>
+                    <div>• Coulombs konstant: k<sub>e</sub> = 8,99 · 10⁹ N·m²/C²</div>
+                    <div>• Elektronmasse: m<sub>e</sub> = 9,11 · 10⁻³¹ kg</div>
+                    <div>• Protonmasse: m<sub>p</sub> = 1,67 · 10⁻²⁷ kg</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: SPILMOTOR, FYSIK A SPØRGSMÅLSBANK & LYD                   -->
+    <!-- ===================================================================== -->
+    <script>
+        /* ==========================================================================
+           1. LYD-SYNTHESIZER (Web Audio API - ingen eksterne lydfiler)
+           ========================================================================== */
+        const SoundFX = {
+            ctx: null,
+            enabled: true,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            },
+
+            playTone(freq, duration, type = 'sine', volume = 0.08, slideTo = null) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (slideTo) {
+                        osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+                    }
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {}
+            },
+
+            dot() { this.playTone(540, 0.055, 'sine', 0.045, 680); },
+            powerUp() { this.playTone(320, 0.28, 'triangle', 0.1, 880); },
+            nodeTrigger() { this.playTone(440, 0.22, 'sawtooth', 0.08, 660); },
+            correct() {
+                this.playTone(523.25, 0.12, 'triangle', 0.1);
+                setTimeout(() => this.playTone(659.25, 0.12, 'triangle', 0.1), 100);
+                setTimeout(() => this.playTone(783.99, 0.22, 'triangle', 0.11), 200);
+            },
+            wrong() {
+                this.playTone(220, 0.18, 'sawtooth', 0.1, 140);
+                setTimeout(() => this.playTone(150, 0.26, 'sawtooth', 0.1, 110), 160);
+            },
+            eatGhost() { this.playTone(300, 0.22, 'square', 0.08, 920); },
+            levelClear() {
+                [523, 659, 784, 1046].forEach((f, idx) => {
+                    setTimeout(() => this.playTone(f, 0.18, 'triangle', 0.1), idx * 110);
+                });
+            }
+        };
+
+        function toggleSound() {
+            SoundFX.enabled = !SoundFX.enabled;
+            document.getElementById('soundToggleBtn').textContent = SoundFX.enabled ? '🔊 Lyd: TIL' : '🔇 Lyd: FRA';
+        }
+
+        /* ==========================================================================
+           2. 3 BANE-DESIGN (21 kolonner × 17 rækker - nøje valideret geometri)
+              Tegnkoder:
+              '#' = Væg
+              '.' = Energikvant (prik)
+              'o' = Felt-inverter (Power-up)
+              'N' = Kvanteknudepunkt (Fysikspørgsmål)
+              'P' = Spillerens startposition
+              'G' = Fjendernes startkammer
+              ' ' = Tom gang / teleporteringstunnel
+           ========================================================================== */
+        const LEVELS = [
+            {
+                id: 1,
+                name: "Bane 1: Elektriske Felter",
+                subtitle: "Coulombs lov & homogent E-felt",
+                particleSymbol: "p⁺",
+                particleColor: "#22d3ee",
+                wallColor: "#0ea5e9",
+                wallFill: "#082f49",
+                ghostSpeed: 3.1,
+                playerSpeed: 5.2,
+                map: [
+                    "#####################",
+                    "#o..N.....#.....N..o#",
+                    "#.###.###.#.###.###.#",
+                    "#...................#",
+                    "#.###.#.#####.#.###.#",
+                    "#.....#...#...#.....#",
+                    "#####.### # ###.#####",
+                    "    #.#  GGG  #.#    ",
+                    "#####.# ## ## #.#####",
+                    "     .  #   #  .     ",
+                    "#####.# ##### #.#####",
+                    "    #.#   P   #.#    ",
+                    "#####.#.#####.#.#####",
+                    "#.........#.........#",
+                    "#.###.###.#.###.###.#",
+                    "#o..N.....#.....N..o#",
+                    "#####################"
+                ]
+            },
+            {
+                id: 2,
+                name: "Bane 2: Magnetfelter & Lorentz",
+                subtitle: "Krydsprodukt (v × B) & højrehåndsregel",
+                particleSymbol: "e⁻",
+                particleColor: "#c084fc",
+                wallColor: "#a855f7",
+                wallFill: "#2e1065",
+                ghostSpeed: 3.45,
+                playerSpeed: 5.35,
+                map: [
+                    "#####################",
+                    "#o....#...N...#....o#",
+                    "#.##..#.##.##.#..##.#",
+                    "#.#...............#.#",
+                    "#.#.###.#####.###.#.#",
+                    "#N..#.....#.....#..N#",
+                    "###.#.### # ###.#.###",
+                    "    #.#  GGG  #.#    ",
+                    "#####.# ## ## #.#####",
+                    "     .  #   #  .     ",
+                    "#####.# ##### #.#####",
+                    "    #.#   P   #.#    ",
+                    "###.#.#.#####.#.#.###",
+                    "#.....#...#...#.....#",
+                    "#.##.####.#.####.##.#",
+                    "#o........N........o#",
+                    "#####################"
+                ]
+            },
+            {
+                id: 3,
+                name: "Bane 3: Partikelacceleratoren",
+                subtitle: "Fysik A beregninger & cirkelbevægelse",
+                particleSymbol: "α²⁺",
+                particleColor: "#fbbf24",
+                wallColor: "#f59e0b",
+                wallFill: "#451a03",
+                ghostSpeed: 3.75,
+                playerSpeed: 5.5,
+                map: [
+                    "#####################",
+                    "#o..N.....#.....N..o#",
+                    "#.##.####.#.####.##.#",
+                    "#.#.......#.......#.#",
+                    "#.#.##.##.#.##.##.#.#",
+                    "#......#.....#......#",
+                    "####.###.###.###.####",
+                    "    .#  G G G  #.    ",
+                    "####.# ### ### #.####",
+                    "    .  #     #  .    ",
+                    "####.# ####### #.####",
+                    "    .#    P    #.    ",
+                    "####.#.#######.#.####",
+                    "#.........#.........#",
+                    "#.##.####.#.####.##.#",
+                    "#o..N.....#.....N..o#",
+                    "#####################"
+                ]
+            }
+        ];
+
+        /* ==========================================================================
+           3. FYSIK A SPØRGSMÅLSBANK (100 % ren Unicode & HTML uden LaTeX-$)
+           ========================================================================== */
+        const QUESTION_BANK = {
+            // BANE 1: Coulombs lov, homogent elektrisk felt & bevægelse i E-felt
+            1: [
+                {
+                    topic: "Coulombs lov",
+                    question: "To punktladninger q₁ og q₂ befinder sig i afstanden r fra hinanden og påvirker hinanden med den elektriske kraft F. Hvad sker der med kraftens størrelse, hvis afstanden r fordobles (til 2r), mens ladningerne holdes uændrede?",
+                    options: [
+                        "Kraften bliver 4 gange mindre (F / 4)",
+                        "Kraften bliver halveret (F / 2)",
+                        "Kraften bliver dobbelt så stor (2F)",
+                        "Kraften forbliver uændret (F)"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Ifølge Coulombs lov er F = kₑ · |q₁ · q₂| / r². Da kraften er omvendt proportional med kvadratet på afstanden (1 / r²), giver en fordobling af afstanden en kraft, der er 2² = 4 gange mindre."
+                },
+                {
+                    topic: "Homogent elektrisk felt",
+                    question: "Mellem to parallelle metalplader med pladeafstanden d er der påtrykt en jævnspænding U. Hvordan er den elektriske feltstyrke E i det homogene felt mellem pladerne bestemt?",
+                    options: [
+                        "E = U · d",
+                        "E = U / d",
+                        "E = d / U",
+                        "E = U / d²"
+                    ],
+                    correctIndex: 1,
+                    explanation: "I et homogent elektrisk felt mellem to parallelle kondensatorplader gælder E = U / d, hvor U er spændingsfaldet mellem pladerne og d er pladeafstanden (målt i V/m eller N/C)."
+                },
+                {
+                    topic: "Kraft på ladning i E-felt",
+                    question: "En elektron (negativ ladning q = −e) placeres i et homogent elektrisk felt, hvor feltlinjerne peger mod højre (→). I hvilken retning påvirkes elektronen af den elektriske kraft?",
+                    options: [
+                        "Mod højre (→), i samme retning som feltlinjerne",
+                        "Mod venstre (←), modsat feltlinjernes retning",
+                        "Op (↑), vinkelret på feltlinjerne",
+                        "Den påvirkes ikke, når den starter i hvile"
+                    ],
+                    correctIndex: 1,
+                    explanation: "Den elektriske kraft er F_el = q · E. Fordi elektronen har negativ ladning (q < 0), peger kraftvektoren modsat det elektriske felt E – altså mod venstre (←)."
+                },
+                {
+                    topic: "Bevægelse i homogent E-felt",
+                    question: "En proton skydes med vandret begyndelseshastighed v₀ ind mellem to vandrette kondensatorplader, hvor det homogene elektriske felt peger lodret nedad (↓). Hvilken bane følger protonen mellem pladerne?",
+                    options: [
+                        "En cirkelbue",
+                        "En ret linje skråt nedad",
+                        "En parabelbane (som et vandret kast i tyngdefeltet)",
+                        "En spiralbane"
+                    ],
+                    correctIndex: 2,
+                    explanation: "Protonen har konstant vandret hastighed (ingen vandret kraft) og konstant lodret acceleration a = (e · E) / m_p nedad. Kombinationen af konstant fart i én retning og konstant acceleration vinkelret herpå giver en parabelbane."
+                },
+                {
+                    topic: "Coulombs lov & fortegn",
+                    question: "En positiv ladning +2q og en negativ ladning −q holdes i en fast afstand fra hinanden. Hvordan forholder størrelsen af den elektriske kraft på +2q (F₁) sig til kraften på −q (F₂)?",
+                    options: [
+                        "F₁ er dobbelt så stor som F₂",
+                        "F₂ er dobbelt så stor som F₁",
+                        "F₁ og F₂ er lige store og modsat rettede",
+                        "Begge kræfter peger i samme retning"
+                    ],
+                    correctIndex: 2,
+                    explanation: "Ifølge både Coulombs lov og Newtons 3. lov (aktion = reaktion) påvirker de to ladninger hinanden med lige store, modsat rettede tiltrækkende kræfter: F = kₑ · (2q · q) / r²."
+                },
+                {
+                    topic: "Feltlinjer & potential",
+                    question: "Hvilken retning peger de elektriske feltlinjer altid i et homogent elektrisk felt mellem to ladede plader?",
+                    options: [
+                        "Fra den negative plade (−) mod den positive plade (+)",
+                        "Fra den positive plade (+) mod den negative plade (−)",
+                        "Parallelt med pladernes overflade",
+                        "I lukkede cirkler omkring den positive plade"
+                    ],
+                    correctIndex: 1,
+                    explanation: "Elektriske feltlinjer defineres ud fra den kraft, en positiv prøveladning ville opleve. Derfor peger feltlinjerne altid væk fra den positive plade (+) og hen mod den negative plade (−)."
+                },
+                {
+                    topic: "Acceleration i E-felt",
+                    question: "En proton (p⁺) og en elektron (e⁻) slippes fra hvile i det samme homogene elektriske felt. Hvilken partikel opnår den største acceleration?",
+                    options: [
+                        "Elektronen, fordi dens masse er ca. 1836 gange mindre end protonens",
+                        "Protonen, fordi den har positiv ladning",
+                        "De får præcis samme acceleration, fordi |q| = e for begge",
+                        "Ingen af dem accelereres i et homogent felt"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Begge påvirkes af lige stor elektrisk kraft F = e · E. Da a = F / m, og elektronens masse m_e er meget mindre end protonens masse m_p, får elektronen en langt større acceleration."
+                }
+            ],
+
+            // BANE 2: Lorentz-kraften, højrehåndsregel, krydsprodukt & cirkelbevægelse
+            2: [
+                {
+                    topic: "Højrehåndsreglen (positiv ladning)",
+                    question: "En proton (p⁺) bevæger sig mod højre (→) ind i et homogent magnetfelt, der peger IND i skærmen (⊗). I hvilken retning peger Lorentz-kraften F_L på protonen?",
+                    diagram: "proton_into",
+                    options: [
+                        "Op (↑)",
+                        "Ned (↓)",
+                        "Ud af skærmen (⊙)",
+                        "Mod venstre (←)"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Brug højrehåndsreglen for F = q · (v × B): Peg højre hånds fingre i hastighedens retning (→) og bøj dem ind mod magnetfeltet (⊗). Tommelfingeren peger da OP (↑)."
+                },
+                {
+                    topic: "Højrehåndsreglen (elektron)",
+                    question: "En elektron (e⁻) bevæger sig mod højre (→) ind i et homogent magnetfelt, der peger IND i skærmen (⊗). I hvilken retning peger Lorentz-kraften på elektronen?",
+                    diagram: "electron_into",
+                    options: [
+                        "Op (↑)",
+                        "Ned (↓)",
+                        "Mod højre (→)",
+                        "Ind i skærmen (⊗)"
+                    ],
+                    correctIndex: 1,
+                    explanation: "For en positiv ladning ville krydsproduktet v × B pege op (↑). Fordi elektronen har negativ ladning (q = −e), vendes retningen af F = q · (v × B) om, så kraften peger NED (↓)."
+                },
+                {
+                    topic: "Krydsproduktet v × B",
+                    question: "En ladet partikel bevæger sig parallelt med magnetfeltlinjerne i et homogent magnetfelt (vinklen mellem v og B er θ = 0°). Hvor stor er Lorentz-kraften på partiklen?",
+                    options: [
+                        "F_L = q · v · B",
+                        "F_L = 0 N",
+                        "F_L = q · v / B",
+                        "F_L = m · v² / r"
+                    ],
+                    correctIndex: 1,
+                    explanation: "Lorentz-kraftens størrelse er F_L = q · v · B · sin(θ). Når partiklen bevæger sig parallelt med feltlinjerne (θ = 0°), er sin(0°) = 0, og dermed er F_L = 0 N."
+                },
+                {
+                    topic: "Cirkelbevægelse i B-felt",
+                    question: "En ladet partikel skydes vinkelret ind i et homogent magnetfelt og udfører en jævn cirkelbevægelse. Hvad sker der med partiklens kinetiske energi (fart), mens den bevæger sig i magnetfeltet?",
+                    options: [
+                        "Farten vokser jævnt hele tiden",
+                        "Farten aftager, indtil partiklen stopper",
+                        "Farten og den kinetiske energi er helt konstante",
+                        "Farten svinger sinusformet"
+                    ],
+                    correctIndex: 2,
+                    explanation: "Lorentz-kraften står altid vinkelret på hastighedsvektoren v. Derfor udfører magnetfeltet intet arbejde på partiklen (W = 0), så både fart og kinetisk energi forbliver konstante."
+                },
+                {
+                    topic: "Baneradius i magnetfelt",
+                    question: "En proton bevæger sig i en cirkelbane med radius r i et homogent magnetfelt. Hvordan ændres baneradius r, hvis protonens fart v fordobles (til 2v)?",
+                    options: [
+                        "Radius bliver 4 gange større (4r)",
+                        "Radius bliver dobbelt så stor (2r)",
+                        "Radius halveres (r / 2)",
+                        "Radius forbliver uændret (r)"
+                    ],
+                    correctIndex: 1,
+                    explanation: "Af formlen r = (m · v) / (|q| · B) ses, at baneradius r er ligefrem proportional med farten v. Fordobles farten, fordobles baneradius."
+                },
+                {
+                    topic: "Højrehåndsreglen (felt ud af planen)",
+                    question: "En positiv ion bevæger sig lodret opad (↑) i et homogent magnetfelt, der peger UD af skærmen (⊙). I hvilken retning peger Lorentz-kraften?",
+                    options: [
+                        "Mod højre (→)",
+                        "Mod venstre (←)",
+                        "Lodret nedad (↓)",
+                        "Ind i skærmen (⊗)"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Peg højre hånds fingre opad (↑) og bøj dem ud mod dig selv (⊙). Tommelfingeren peger nu mod højre (→)."
+                },
+                {
+                    topic: "Wien-filter (krydsede felter)",
+                    question: "I et hastighedsfilter (Wien-filter) er et elektrisk felt E og et magnetisk felt B vinkelrette på hinanden. Hvilken betingelse skal være opfyldt, for at en ladet partikel passerer lige igennem uden at blive afbøjet?",
+                    options: [
+                        "F_el = F_L, hvilket giver v = E / B",
+                        "F_el = F_L, hvilket giver v = B / E",
+                        "v = E · B",
+                        "Partiklens masse skal være nul"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Når den elektriske kraft og Lorentz-kraften er lige store og modsat rettede, gælder q · E = q · v · B ⇔ v = E / B (uafhængigt af både masse og ladning!)."
+                }
+            ],
+
+            // BANE 3: Fysik A beregninger (med indbygget lommeregner)
+            3: [
+                {
+                    topic: "Beregning: Elektrisk feltstyrke",
+                    useCalc: true,
+                    question: "Mellem to parallelle kondensatorplader med afstanden d = 2,5 cm (0,025 m) er der en spændingsforskel på U = 450 V. Beregn den elektriske feltstyrke E mellem pladerne.",
+                    options: [
+                        "1,8 · 10⁴ V/m (18 000 V/m)",
+                        "1,1 · 10¹ V/m (11,25 V/m)",
+                        "1,8 · 10² V/m (180 V/m)",
+                        "5,6 · 10⁻⁵ V/m"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Vi bruger E = U / d. Husk at omregne d = 2,5 cm = 0,025 m: E = 450 V / 0,025 m = 18 000 V/m = 1,8 · 10⁴ V/m."
+                },
+                {
+                    topic: "Beregning: Lorentz-kraften",
+                    useCalc: true,
+                    question: "En elektron (|q| = 1,60 · 10⁻¹⁹ C) bevæger sig med farten v = 5,0 · 10⁶ m/s vinkelret ind i et homogent magnetfelt med fluxtætheden B = 0,40 T. Beregn størrelsen af Lorentz-kraften F_L.",
+                    options: [
+                        "3,2 · 10⁻¹³ N",
+                        "8,0 · 10⁻¹³ N",
+                        "2,0 · 10⁻¹² N",
+                        "1,6 · 10⁻¹⁹ N"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Da v ⊥ B er sin(90°) = 1: F_L = |q| · v · B = (1,60 · 10⁻¹⁹ C) · (5,0 · 10⁶ m/s) · 0,40 T = 3,2 · 10⁻¹³ N."
+                },
+                {
+                    topic: "Beregning: Baneradius i B-felt",
+                    useCalc: true,
+                    question: "En proton (m_p = 1,67 · 10⁻²⁷ kg, q = 1,60 · 10⁻¹⁹ C) bevæger sig med farten v = 2,0 · 10⁶ m/s vinkelret på et homogent magnetfelt med B = 0,50 T. Beregn cirkelbanens radius r.",
+                    options: [
+                        "4,2 cm (0,0418 m)",
+                        "2,1 cm (0,0209 m)",
+                        "8,4 cm (0,0835 m)",
+                        "1,0 cm (0,0104 m)"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Vi bruger r = (m_p · v) / (q · B) = (1,67 · 10⁻²⁷ · 2,0 · 10⁶) / (1,60 · 10⁻¹⁹ · 0,50) ≈ 0,04175 m ≈ 4,2 cm."
+                },
+                {
+                    topic: "Beregning: Coulombs lov",
+                    useCalc: true,
+                    question: "To punktladninger på hver q = 2,0 µC (2,0 · 10⁻⁶ C) befinder sig i afstanden r = 0,30 m fra hinanden. Beregn frastødningskraften F mellem dem (kₑ = 8,99 · 10⁹ N·m²/C²).",
+                    options: [
+                        "0,40 N",
+                        "0,12 N",
+                        "1,20 N",
+                        "4,0 · 10⁻⁴ N"
+                    ],
+                    correctIndex: 0,
+                    explanation: "F = kₑ · q² / r² = (8,99 · 10⁹ · (2,0 · 10⁻⁶)²) / (0,30)² = (8,99 · 10⁹ · 4,0 · 10⁻¹²) / 0,09 ≈ 0,40 N."
+                },
+                {
+                    topic: "Beregning: Hastighedsfilter",
+                    useCalc: true,
+                    question: "I et hastighedsfilter er det homogene elektriske felt E = 6,0 · 10⁴ V/m og det vinkelrette magnetfelt B = 0,15 T. Hvilken fart v skal ionerne have for at passere uafbøjet gennem filtret?",
+                    options: [
+                        "4,0 · 10⁵ m/s",
+                        "9,0 · 10³ m/s",
+                        "2,5 · 10⁻⁶ m/s",
+                        "4,0 · 10⁴ m/s"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Uafbøjet passage kræver F_el = F_L ⇔ v = E / B = (6,0 · 10⁴ V/m) / 0,15 T = 4,0 · 10⁵ m/s."
+                },
+                {
+                    topic: "Beregning: Elektrisk kraft i felt",
+                    useCalc: true,
+                    question: "En alfapartikel (q = +2e = 3,20 · 10⁻¹⁹ C) befinder sig i et homogent elektrisk felt med feltstyrken E = 2,5 · 10⁵ N/C. Hvor stor er den elektriske kraft på alfapartiklen?",
+                    options: [
+                        "8,0 · 10⁻¹⁴ N",
+                        "4,0 · 10⁻¹⁴ N",
+                        "1,28 · 10⁻²⁴ N",
+                        "1,6 · 10⁻¹³ N"
+                    ],
+                    correctIndex: 0,
+                    explanation: "F_el = q · E = (3,20 · 10⁻¹⁹ C) · (2,5 · 10⁵ N/C) = 8,0 · 10⁻¹⁴ N."
+                }
+            ]
+        };
+
+        /* ==========================================================================
+           4. SPILTILSTAND (GAME STATE) & KONSTANTER
+           ========================================================================== */
+        const PROGRESS_STORAGE_KEY = 'elektro_pac_fysik_a_progress_v2';
+
+        const gameState = {
+            status: 'START', // START, PLAYING, QUESTION, LEVEL_CLEAR, GAME_OVER, VICTORY
+            levelIndex: 0,
+            selectedStartLevel: 0,
+            unlockedLevelIndex: 0,
+            completedLevels: [false, false, false],
+            lives: 3,
+            score: 0,
+            totalQuestions: 0,
+            correctQuestions: 0,
+            grid: [],
+            rows: 17,
+            cols: 21,
+            tileSize: 32,
+            dotsRemaining: 0,
+            nodesRemaining: 0,
+            powerTimer: 0,
+            invulnTimer: 0,
+            player: {
+                x: 10,
+                y: 11,
+                dirX: 0,
+                dirY: 0,
+                nextDirX: 0,
+                nextDirY: 0,
+                inputBufferTimer: 0,
+                mouthAnim: 0
+            },
+            ghosts: [],
+            particles: [],
+            usedQuestionIndices: { 1: [], 2: [], 3: [] },
+            activeQuestion: null,
+            questionContext: null
+        };
+
+        let lastTime = 0;
+        let loopStarted = false;
+
+        /* ==========================================================================
+           5. HJEMSKÆRM, BANEVÆLGER & FREMSKRIDT
+           ========================================================================== */
+        function loadSavedProgress() {
+            try {
+                const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (typeof parsed.unlockedLevelIndex === 'number') {
+                        gameState.unlockedLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, parsed.unlockedLevelIndex));
+                    }
+                    if (Array.isArray(parsed.completedLevels) && parsed.completedLevels.length === LEVELS.length) {
+                        gameState.completedLevels = parsed.completedLevels.map(Boolean);
+                    }
+                }
+            } catch (e) {}
+            gameState.selectedStartLevel = gameState.unlockedLevelIndex;
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({
+                    unlockedLevelIndex: gameState.unlockedLevelIndex,
+                    completedLevels: gameState.completedLevels
+                }));
+            } catch (e) {}
+        }
+
+        function resetSavedProgress() {
+            gameState.unlockedLevelIndex = 0;
+            gameState.completedLevels = [false, false, false];
+            gameState.selectedStartLevel = 0;
+            saveProgress();
+            renderHomeScreen();
+        }
+
+        function selectStartLevel(idx) {
+            if (idx > gameState.unlockedLevelIndex) return;
+            gameState.selectedStartLevel = idx;
+            renderHomeScreen();
+        }
+
+        function renderHomeScreen() {
+            const gridEl = document.getElementById('levelSelectGrid');
+            const resetBtn = document.getElementById('resetProgressBtn');
+            const startBtn = document.getElementById('startPrimaryBtn');
+            if (!gridEl) return;
+
+            const levelCardsData = [
+                {
+                    badge: "BANE 1 • PROTON (p⁺)",
+                    title: "Elektriske Felter",
+                    desc: 'Coulombs lov, homogent E-felt (<span class="font-mono-tech text-slate-200">E = U / d</span>) og parabelbane.',
+                    borderSelected: "border-cyan-400 ring-2 ring-cyan-400/50 bg-slate-900",
+                    accentText: "text-cyan-400"
+                },
+                {
+                    badge: "BANE 2 • ELEKTRON (e⁻)",
+                    title: "Magnetfelter & Lorentz",
+                    desc: 'Højrehåndsreglen, krydsproduktet <span class="font-mono-tech text-slate-200">v × B</span> og cirkelbevægelse.',
+                    borderSelected: "border-purple-400 ring-2 ring-purple-400/50 bg-slate-900",
+                    accentText: "text-purple-400"
+                },
+                {
+                    badge: "BANE 3 • ACCELERATOR (α²⁺)",
+                    title: "Fysik A Beregninger",
+                    desc: 'Brug formelsamlingen og den indbyggede lommeregner til regneopgaver.',
+                    borderSelected: "border-amber-400 ring-2 ring-amber-400/50 bg-slate-900",
+                    accentText: "text-amber-400"
+                }
+            ];
+
+            if (gameState.unlockedLevelIndex > 0 || gameState.completedLevels.some(Boolean)) {
+                resetBtn.classList.remove('hidden');
+            } else {
+                resetBtn.classList.add('hidden');
+            }
+
+            gridEl.innerHTML = '';
+            levelCardsData.forEach((meta, idx) => {
+                const isUnlocked = idx <= gameState.unlockedLevelIndex;
+                const isCompleted = gameState.completedLevels[idx];
+                const isSelected = idx === gameState.selectedStartLevel;
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.disabled = !isUnlocked;
+
+                let statusPill = '';
+                if (isCompleted) {
+                    statusPill = '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">✓ GENNEMFØRT</span>';
+                } else if (isUnlocked) {
+                    statusPill = '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 whitespace-nowrap">KLAR</span>';
+                } else {
+                    statusPill = '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-bold bg-slate-800 text-slate-400 border border-slate-700 whitespace-nowrap">🔒 LÅST</span>';
+                }
+
+                card.className = `h-full text-left p-3.5 rounded-2xl border transition-all flex flex-col justify-between ${
+                    !isUnlocked
+                        ? 'bg-slate-950/50 border-slate-800/80 opacity-55 cursor-not-allowed'
+                        : isSelected
+                            ? `${meta.borderSelected} shadow-lg cursor-pointer`
+                            : 'bg-slate-950/85 border-slate-700/80 hover:border-slate-500 cursor-pointer'
+                }`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="${isUnlocked ? meta.accentText : 'text-slate-500'} font-bold text-[11px] font-mono-tech">${meta.badge}</span>
+                            ${statusPill}
+                        </div>
+                        <div class="font-bold text-white text-sm mb-1">${meta.title}</div>
+                        <p class="text-xs text-slate-400 leading-relaxed">${meta.desc}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-800/80 text-[11px] font-mono-tech ${
+                        !isUnlocked ? 'text-slate-500' : isSelected ? 'text-white font-bold' : 'text-slate-400'
+                    }">
+                        ${!isUnlocked ? `Gennemfør Bane ${idx} først` : isSelected ? '▶ Valgt som startbane' : 'Klik for at vælge'}
+                    </div>
+                `;
+
+                if (isUnlocked) {
+                    card.onclick = () => selectStartLevel(idx);
+                }
+                gridEl.appendChild(card);
+            });
+
+            const chosenNum = gameState.selectedStartLevel + 1;
+            const chosenTitle = levelCardsData[gameState.selectedStartLevel].title;
+            startBtn.textContent = `START BANE ${chosenNum}: ${chosenTitle.toUpperCase()} ▶`;
+        }
+
+        function showHomeScreen() {
+            document.getElementById('endModal').classList.add('hidden');
+            document.getElementById('questionModal').classList.add('hidden');
+            gameState.status = 'START';
+            gameState.selectedStartLevel = gameState.unlockedLevelIndex;
+            renderHomeScreen();
+            document.getElementById('startModal').classList.remove('hidden');
+        }
+
+        function startSelectedLevel() {
+            startGameAtLevel(gameState.selectedStartLevel);
+        }
+
+        function startGameAtLevel(startIdx) {
+            SoundFX.init();
+            document.getElementById('startModal').classList.add('hidden');
+            document.getElementById('endModal').classList.add('hidden');
+            gameState.levelIndex = startIdx;
+            gameState.lives = 3;
+            gameState.score = 0;
+            gameState.totalQuestions = 0;
+            gameState.correctQuestions = 0;
+            gameState.usedQuestionIndices = { 1: [], 2: [], 3: [] };
+            loadLevel(startIdx);
+            gameState.status = 'PLAYING';
+            focusGameCanvas();
+            lastTime = performance.now();
+            if (!loopStarted) {
+                loopStarted = true;
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        /* ==========================================================================
+           6. BANEINDLÆSNING & HUD
+           ========================================================================== */
+        function loadLevel(idx) {
+            gameState.levelIndex = idx;
+            const lvl = LEVELS[idx];
+            gameState.rows = lvl.map.length;
+            gameState.cols = lvl.map[0].length;
+            gameState.grid = [];
+            gameState.dotsRemaining = 0;
+            gameState.nodesRemaining = 0;
+            gameState.powerTimer = 0;
+            gameState.invulnTimer = 1.5;
+            gameState.particles = [];
+            gameState.ghosts = [];
+
+            const ghostColors = [
+                { color: '#f43f5e', name: 'Dipol-X' },
+                { color: '#fb923c', name: 'Flux-Y' },
+                { color: '#38bdf8', name: 'Gauss-Z' }
+            ];
+            let ghostCount = 0;
+
+            for (let r = 0; r < gameState.rows; r++) {
+                const rowArr = [];
+                for (let c = 0; c < gameState.cols; c++) {
+                    const ch = lvl.map[r][c];
+                    if (ch === '#') {
+                        rowArr.push('#');
+                    } else if (ch === '.') {
+                        rowArr.push('.');
+                        gameState.dotsRemaining++;
+                    } else if (ch === 'o') {
+                        rowArr.push('o');
+                        gameState.dotsRemaining++;
+                    } else if (ch === 'N') {
+                        rowArr.push('N');
+                        gameState.nodesRemaining++;
+                    } else if (ch === 'P') {
+                        rowArr.push(' ');
+                        gameState.player.x = c;
+                        gameState.player.y = r;
+                        gameState.player.dirX = 0;
+                        gameState.player.dirY = 0;
+                        gameState.player.nextDirX = 0;
+                        gameState.player.nextDirY = 0;
+                        gameState.player.inputBufferTimer = 0;
+                    } else if (ch === 'G') {
+                        rowArr.push(' ');
+                        const gStyle = ghostColors[ghostCount % ghostColors.length];
+                        gameState.ghosts.push({
+                            x: c,
+                            y: r,
+                            spawnX: c,
+                            spawnY: r,
+                            dirX: ghostCount % 2 === 0 ? 1 : -1,
+                            dirY: 0,
+                            color: gStyle.color,
+                            name: gStyle.name
+                        });
+                        ghostCount++;
+                    } else {
+                        rowArr.push(' ');
+                    }
+                }
+                gameState.grid.push(rowArr);
+            }
+
+            resizeCanvas();
+            updateHUD();
+        }
+
+        function updateHUD() {
+            const lvl = LEVELS[gameState.levelIndex];
+            document.getElementById('hudLevelBadge').textContent = `BANE ${lvl.id} / ${LEVELS.length}`;
+            document.getElementById('hudLevelSubtitle').textContent = lvl.subtitle;
+            document.getElementById('hudNodes').textContent = `${4 - gameState.nodesRemaining} / 4`;
+            document.getElementById('hudScore').textContent = gameState.score;
+
+            const livesEl = document.getElementById('hudLives');
+            livesEl.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const span = document.createElement('span');
+                span.textContent = i < gameState.lives ? '❤️' : '🖤';
+                span.className = i < gameState.lives ? '' : 'opacity-40';
+                livesEl.appendChild(span);
+            }
+
+            const powerBadge = document.getElementById('powerStatusIndicator');
+            const hintStrip = document.getElementById('hintStripText');
+            if (gameState.powerTimer > 0) {
+                powerBadge.classList.remove('hidden');
+                hintStrip.classList.add('hidden');
+                document.getElementById('powerTimerText').textContent = `${gameState.powerTimer.toFixed(1)}s`;
+            } else {
+                powerBadge.classList.add('hidden');
+                hintStrip.classList.remove('hidden');
+            }
+        }
+
+        /* ==========================================================================
+           7. STABIL TASTATUR- & TOUCH-STYRING (Capture-fase + Input-buffering)
+           ========================================================================== */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function focusGameCanvas() {
+            try {
+                canvas.focus({ preventScroll: true });
+            } catch (e) {
+                canvas.focus();
+            }
+        }
+
+        canvas.addEventListener('pointerdown', () => {
+            if (gameState.status === 'PLAYING') {
+                focusGameCanvas();
+            }
+        });
+
+        function queueDirection(dx, dy) {
+            SoundFX.init();
+            gameState.player.nextDirX = dx;
+            gameState.player.nextDirY = dy;
+            gameState.player.inputBufferTimer = 0.7;
+
+            // Hvis spilleren holder stille eller vender 180 grader, reager straks
+            const p = gameState.player;
+            if ((p.dirX === 0 && p.dirY === 0) || (p.dirX === -dx && p.dirY === -dy)) {
+                const targetX = Math.round(p.x) + dx;
+                const targetY = Math.round(p.y) + dy;
+                if (canMoveTo(targetX, targetY)) {
+                    p.dirX = dx;
+                    p.dirY = dy;
+                }
+            }
+        }
+
+        function handleDpadInput(dx, dy, ev) {
+            if (ev) ev.preventDefault();
+            if (gameState.status !== 'PLAYING') return;
+            queueDirection(dx, dy);
+            focusGameCanvas();
+        }
+
+        function onGlobalKeyDown(e) {
+            // Lad brugeren skrive frit i lommeregnerens inputfelt
+            if (document.activeElement && document.activeElement.id === 'calcInput') {
+                return;
+            }
+
+            const key = e.key;
+            const code = e.code;
+            let dx = 0;
+            let dy = 0;
+            let isDirectionKey = false;
+
+            if (key === 'ArrowUp' || code === 'ArrowUp' || key === 'w' || key === 'W' || code === 'KeyW') {
+                dy = -1;
+                isDirectionKey = true;
+            } else if (key === 'ArrowDown' || code === 'ArrowDown' || key === 's' || key === 'S' || code === 'KeyS') {
+                dy = 1;
+                isDirectionKey = true;
+            } else if (key === 'ArrowLeft' || code === 'ArrowLeft' || key === 'a' || key === 'A' || code === 'KeyA') {
+                dx = -1;
+                isDirectionKey = true;
+            } else if (key === 'ArrowRight' || code === 'ArrowRight' || key === 'd' || key === 'D' || code === 'KeyD') {
+                dx = 1;
+                isDirectionKey = true;
+            }
+
+            if (isDirectionKey) {
+                e.preventDefault();
+                if (gameState.status === 'PLAYING') {
+                    queueDirection(dx, dy);
+                }
+            }
+        }
+
+        window.addEventListener('keydown', onGlobalKeyDown, { capture: true });
+        document.addEventListener('keydown', onGlobalKeyDown, { capture: true });
+
+        /* ==========================================================================
+           8. BEVÆGELSE, KOLLISION & FYSIK-SPØRGSMÅL
+           ========================================================================== */
+        function wrapCol(c) {
+            if (c < 0) return gameState.cols - 1;
+            if (c >= gameState.cols) return 0;
+            return c;
+        }
+
+        function canMoveTo(col, row) {
+            if (row < 0 || row >= gameState.rows) return false;
+            const wrappedC = wrapCol(col);
+            return gameState.grid[row][wrappedC] !== '#';
+        }
+
+        function spawnBurst(tileX, tileY, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+                const speed = 1.5 + Math.random() * 3.5;
+                gameState.particles.push({
+                    x: tileX + 0.5,
+                    y: tileY + 0.5,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 0.45 + Math.random() * 0.25,
+                    maxLife: 0.7,
+                    color
+                });
+            }
+        }
+
+        function updatePlayer(dt) {
+            const p = gameState.player;
+            const speed = LEVELS[gameState.levelIndex].playerSpeed;
+
+            if (p.inputBufferTimer > 0) {
+                p.inputBufferTimer -= dt;
+                if (p.inputBufferTimer <= 0) {
+                    p.nextDirX = p.dirX;
+                    p.nextDirY = p.dirY;
+                }
+            }
+
+            const centerX = Math.round(p.x);
+            const centerY = Math.round(p.y);
+            const distToCenter = Math.hypot(p.x - centerX, p.y - centerY);
+
+            // Tjek om spilleren kan dreje i et vejkryds
+            if ((p.nextDirX !== p.dirX || p.nextDirY !== p.dirY) && (p.nextDirX !== 0 || p.nextDirY !== 0)) {
+                if (distToCenter < 0.24 && canMoveTo(centerX + p.nextDirX, centerY + p.nextDirY)) {
+                    p.x = centerX;
+                    p.y = centerY;
+                    p.dirX = p.nextDirX;
+                    p.dirY = p.nextDirY;
+                }
+            }
+
+            // Flyt spilleren
+            if (p.dirX !== 0 || p.dirY !== 0) {
+                const nextX = p.x + p.dirX * speed * dt;
+                const nextY = p.y + p.dirY * speed * dt;
+
+                // Tjek væg forude
+                const lookAheadCol = Math.round(p.x) + p.dirX;
+                const lookAheadRow = Math.round(p.y) + p.dirY;
+
+                if (!canMoveTo(lookAheadCol, lookAheadRow)) {
+                    // Stop præcist ved midten af feltet foran væggen
+                    if (p.dirX > 0 && nextX > centerX) { p.x = centerX; p.dirX = 0; }
+                    else if (p.dirX < 0 && nextX < centerX) { p.x = centerX; p.dirX = 0; }
+                    else if (p.dirY > 0 && nextY > centerY) { p.y = centerY; p.dirY = 0; }
+                    else if (p.dirY < 0 && nextY < centerY) { p.y = centerY; p.dirY = 0; }
+                    else { p.x = nextX; p.y = nextY; }
+                } else {
+                    p.x = nextX;
+                    p.y = nextY;
+                }
+
+                // Teleportering i sidetunneller
+                if (p.x < -0.4) p.x = gameState.cols - 0.6;
+                if (p.x > gameState.cols - 0.6) p.x = -0.4;
+            }
+
+            p.mouthAnim += dt * 11;
+
+            // Tjek hvad spilleren samler op på nuværende felt
+            const tileC = wrapCol(Math.round(p.x));
+            const tileR = Math.round(p.y);
+            if (tileR >= 0 && tileR < gameState.rows) {
+                const cell = gameState.grid[tileR][tileC];
+                if (cell === '.') {
+                    gameState.grid[tileR][tileC] = ' ';
+                    gameState.dotsRemaining--;
+                    gameState.score += 10;
+                    SoundFX.dot();
+                    updateHUD();
+                    checkLevelComplete();
+                } else if (cell === 'o') {
+                    gameState.grid[tileR][tileC] = ' ';
+                    gameState.dotsRemaining--;
+                    gameState.score += 50;
+                    gameState.powerTimer = 8.0;
+                    SoundFX.powerUp();
+                    spawnBurst(tileC, tileR, '#c084fc', 16);
+                    updateHUD();
+                    checkLevelComplete();
+                } else if (cell === 'N') {
+                    SoundFX.nodeTrigger();
+                    triggerPhysicsQuestion({
+                        type: 'NODE',
+                        nodeX: tileC,
+                        nodeY: tileR
+                    });
+                }
+            }
+        }
+
+        function updateGhosts(dt) {
+            const baseSpeed = LEVELS[gameState.levelIndex].ghostSpeed;
+            const speed = gameState.powerTimer > 0 ? baseSpeed * 0.65 : baseSpeed;
+            const dirs = [
+                { x: 1, y: 0 },
+                { x: -1, y: 0 },
+                { x: 0, y: 1 },
+                { x: 0, y: -1 }
+            ];
+
+            gameState.ghosts.forEach(g => {
+                const centerX = Math.round(g.x);
+                const centerY = Math.round(g.y);
+                const dist = Math.hypot(g.x - centerX, g.y - centerY);
+
+                // Vælg retning ved kryds eller hvis fjenden støder på en væg
+                const blockedAhead = !canMoveTo(centerX + g.dirX, centerY + g.dirY);
+                if (dist < 0.14 && (blockedAhead || Math.random() < 0.35)) {
+                    g.x = centerX;
+                    g.y = centerY;
+
+                    let validDirs = dirs.filter(d => canMoveTo(centerX + d.x, centerY + d.y));
+                    // Undgå 180-graders vending medmindre det er eneste udvej
+                    const nonReverse = validDirs.filter(d => !(d.x === -g.dirX && d.y === -g.dirY));
+                    if (nonReverse.length > 0) validDirs = nonReverse;
+
+                    if (validDirs.length > 0) {
+                        // Let jagt/flugt-heuristik kombineret med tilfældighed
+                        validDirs.sort((a, b) => {
+                            const da = Math.hypot((centerX + a.x) - gameState.player.x, (centerY + a.y) - gameState.player.y);
+                            const db = Math.hypot((centerX + b.x) - gameState.player.x, (centerY + b.y) - gameState.player.y);
+                            return gameState.powerTimer > 0 ? db - da : da - db;
+                        });
+                        const pick = Math.random() < 0.65 ? validDirs[0] : validDirs[Math.floor(Math.random() * validDirs.length)];
+                        g.dirX = pick.x;
+                        g.dirY = pick.y;
+                    }
+                }
+
+                g.x += g.dirX * speed * dt;
+                g.y += g.dirY * speed * dt;
+
+                if (g.x < -0.4) g.x = gameState.cols - 0.6;
+                if (g.x > gameState.cols - 0.6) g.x = -0.4;
+
+                // Kollision mellem spiller og fjende
+                const playerDist = Math.hypot(g.x - gameState.player.x, g.y - gameState.player.y);
+                if (playerDist < 0.62) {
+                    if (gameState.powerTimer > 0) {
+                        // Spilleren indfanger fjenden!
+                        SoundFX.eatGhost();
+                        gameState.score += 200;
+                        spawnBurst(g.x, g.y, '#38bdf8', 18);
+                        g.x = g.spawnX;
+                        g.y = g.spawnY;
+                        updateHUD();
+                    } else if (gameState.invulnTimer <= 0) {
+                        // Fjenden fanger spilleren -> Redningsforsøg!
+                        SoundFX.wrong();
+                        triggerPhysicsQuestion({
+                            type: 'RESCUE',
+                            ghost: g
+                        });
+                    }
+                }
+            });
+        }
+
+        function checkLevelComplete() {
+            if (gameState.dotsRemaining <= 0 && gameState.nodesRemaining <= 0) {
+                SoundFX.levelClear();
+                gameState.score += 500;
+
+                // Lås næste bane op og gem fremskridt
+                gameState.completedLevels[gameState.levelIndex] = true;
+                if (gameState.levelIndex + 1 < LEVELS.length) {
+                    gameState.unlockedLevelIndex = Math.max(gameState.unlockedLevelIndex, gameState.levelIndex + 1);
+                }
+                saveProgress();
+                updateHUD();
+
+                if (gameState.levelIndex < LEVELS.length - 1) {
+                    gameState.status = 'LEVEL_CLEAR';
+                    showEndModal(
+                        "🎉",
+                        `BANE ${gameState.levelIndex + 1} GENNEMFØRT!`,
+                        `Bane ${gameState.levelIndex + 2} er nu låst op! Gør dig klar til ${LEVELS[gameState.levelIndex + 1].subtitle}.`,
+                        `FORTSÆT TIL BANE ${gameState.levelIndex + 2} ▶`,
+                        "from-cyan-500 to-blue-600"
+                    );
+                } else {
+                    gameState.status = 'VICTORY';
+                    showEndModal(
+                        "🏆",
+                        "TILLYKKE! ALLE 3 BANER ER KLARET!",
+                        "Du har mestret både elektriske felter, Lorentz-kraften og Fysik A-beregninger i partikelacceleratoren!",
+                        "TILBAGE TIL HJEMSKÆRMEN 🏠",
+                        "from-amber-500 to-orange-600"
+                    );
+                }
+            }
+        }
+
+        /* ==========================================================================
+           9. FYSIK-SPØRGSMÅLSMODAL & LOMMEREGNER
+           ========================================================================== */
+        function pickQuestionForLevel(levelNum) {
+            const pool = QUESTION_BANK[levelNum] || QUESTION_BANK[1];
+            let used = gameState.usedQuestionIndices[levelNum];
+            if (used.length >= pool.length) {
+                used = [];
+                gameState.usedQuestionIndices[levelNum] = used;
+            }
+            const available = pool.map((_, idx) => idx).filter(idx => !used.includes(idx));
+            const chosenIdx = available[Math.floor(Math.random() * available.length)];
+            used.push(chosenIdx);
+            return pool[chosenIdx];
+        }
+
+        function buildRightHandDiagramSVG(variant) {
+            const isElectron = variant === 'electron_into';
+            const particleLabel = isElectron ? 'e⁻ (q < 0)' : 'p⁺ (q > 0)';
+            const forceDir = isElectron ? 'F_L (ned)' : 'F_L (op)';
+            const forceY2 = isElectron ? 104 : 16;
+            const arrowPoints = isElectron ? '115,96 120,106 125,96' : '115,24 120,14 125,24';
+            const labelY = isElectron ? 114 : 13;
+            const particleColor = isElectron ? '#c084fc' : '#22d3ee';
+
+            return `
+                <svg width="260" height="120" viewBox="0 0 260 120" class="bg-slate-900 rounded-xl border border-slate-800">
+                    <!-- B-felt symboler (ind i skærmen) -->
+                    <g stroke="#64748b" stroke-width="1.5" fill="none">
+                        <circle cx="35" cy="28" r="9"/><line x1="29" y1="22" x2="41" y2="34"/><line x1="41" y1="22" x2="29" y2="34"/>
+                        <circle cx="220" cy="28" r="9"/><line x1="214" y1="22" x2="226" y2="34"/><line x1="226" y1="22" x2="214" y2="34"/>
+                        <circle cx="35" cy="92" r="9"/><line x1="29" y1="86" x2="41" y2="98"/><line x1="41" y1="86" x2="29" y2="98"/>
+                        <circle cx="220" cy="92" r="9"/><line x1="214" y1="86" x2="226" y2="98"/><line x1="226" y1="86" x2="214" y2="98"/>
+                    </g>
+                    <text x="52" y="32" fill="#94a3b8" font-size="11" font-family="JetBrains Mono, monospace">B (ind i planen)</text>
+
+                    <!-- Partikel -->
+                    <circle cx="120" cy="60" r="13" fill="${particleColor}"/>
+                    <text x="120" y="64" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono, monospace">${isElectron ? 'e⁻' : 'p⁺'}</text>
+                    <text x="72" y="82" fill="${particleColor}" font-size="10" font-family="JetBrains Mono, monospace">${particleLabel}</text>
+
+                    <!-- Hastighedsvektor v (mod højre) -->
+                    <line x1="135" y1="60" x2="195" y2="60" stroke="#34d399" stroke-width="3"/>
+                    <polygon points="190,55 200,60 190,65" fill="#34d399"/>
+                    <text x="172" y="52" fill="#34d399" font-size="11" font-weight="bold" font-family="JetBrains Mono, monospace">v</text>
+
+                    <!-- Kraftvektor F_L -->
+                    <line x1="120" y1="${isElectron ? 74 : 46}" x2="120" y2="${forceY2}" stroke="#fbbf24" stroke-width="3"/>
+                    <polygon points="${arrowPoints}" fill="#fbbf24"/>
+                    <text x="130" y="${labelY}" fill="#fbbf24" font-size="11" font-weight="bold" font-family="JetBrains Mono, monospace">${forceDir}</text>
+                </svg>
+            `;
+        }
+
+        function triggerPhysicsQuestion(context) {
+            gameState.status = 'QUESTION';
+            gameState.questionContext = context;
+            const levelNum = LEVELS[gameState.levelIndex].id;
+            const qObj = pickQuestionForLevel(levelNum);
+            gameState.activeQuestion = qObj;
+
+            const badge = document.getElementById('qContextBadge');
+            if (context.type === 'NODE') {
+                badge.textContent = '💠 KVANTEKNUDEPUNKT – LÅS OP';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-mono-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40';
+            } else {
+                badge.textContent = '🚨 REDNINGSFORSØG – SVAR RIGTIGT FOR AT OVERLEVE!';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-mono-tech font-bold bg-rose-500/20 text-rose-300 border border-rose-400/40';
+            }
+
+            document.getElementById('qTopicBadge').textContent = `Emne: ${qObj.topic}`;
+            document.getElementById('qText').textContent = qObj.question;
+
+            const diagContainer = document.getElementById('qDiagramContainer');
+            if (qObj.diagram) {
+                diagContainer.innerHTML = buildRightHandDiagramSVG(qObj.diagram);
+                diagContainer.classList.remove('hidden');
+            } else {
+                diagContainer.innerHTML = '';
+                diagContainer.classList.add('hidden');
+            }
+
+            // Vis lommeregner på Bane 3 eller ved regneopgaver
+            const calcWidget = document.getElementById('calcWidget');
+            if (qObj.useCalc || levelNum === 3) {
+                calcWidget.classList.remove('hidden');
+                document.getElementById('calcInput').value = '';
+                document.getElementById('calcOutput').textContent = '';
+            } else {
+                calcWidget.classList.add('hidden');
+            }
+
+            // Nullstil feedback & fortsæt-knap
+            const feedbackBox = document.getElementById('qFeedbackBox');
+            feedbackBox.classList.add('hidden');
+            const contBtn = document.getElementById('qContinueBtn');
+            contBtn.classList.add('hidden');
+
+            // Byg svarmuligheder
+            const optionsContainer = document.getElementById('qOptions');
+            optionsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            qObj.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'arcade-btn w-full text-left p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm flex items-center gap-3 transition-all';
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-tech font-bold text-cyan-400 shrink-0">${letters[idx]}</span>
+                    <span class="leading-snug">${optText}</span>
+                `;
+                btn.onclick = () => submitPhysicsAnswer(idx);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('questionModal').classList.remove('hidden');
+        }
+
+        function submitPhysicsAnswer(selectedIdx) {
+            const qObj = gameState.activeQuestion;
+            const ctxObj = gameState.questionContext;
+            if (!qObj || !ctxObj) return;
+
+            gameState.totalQuestions++;
+            const isCorrect = selectedIdx === qObj.correctIndex;
+            if (isCorrect) gameState.correctQuestions++;
+
+            // Lås alle svarknapper og farv dem
+            const optionBtns = document.getElementById('qOptions').querySelectorAll('button');
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-slate-800');
+                if (idx === qObj.correctIndex) {
+                    btn.className = 'w-full text-left p-3.5 rounded-2xl bg-emerald-950/80 border-2 border-emerald-400 text-emerald-100 text-xs sm:text-sm flex items-center gap-3';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = 'w-full text-left p-3.5 rounded-2xl bg-rose-950/80 border-2 border-rose-500 text-rose-100 text-xs sm:text-sm flex items-center gap-3';
+                } else {
+                    btn.className = 'w-full text-left p-3.5 rounded-2xl bg-slate-900/50 border border-slate-800 text-slate-500 text-xs sm:text-sm flex items-center gap-3';
+                }
+            });
+
+            const feedbackBox = document.getElementById('qFeedbackBox');
+            const feedbackTitle = document.getElementById('qFeedbackTitle');
+            const feedbackExpl = document.getElementById('qFeedbackExplanation');
+            const contBtn = document.getElementById('qContinueBtn');
+
+            feedbackBox.classList.remove('hidden');
+            contBtn.classList.remove('hidden');
+
+            if (isCorrect) {
+                SoundFX.correct();
+                gameState.score += 150;
+                feedbackBox.className = 'rounded-2xl p-4 mb-4 border border-emerald-500/50 bg-emerald-950/40 text-xs sm:text-sm leading-relaxed';
+                if (ctxObj.type === 'NODE') {
+                    feedbackTitle.textContent = '✅ Korrekt! Kvanteknudepunktet er låst op (+150 point)';
+                    feedbackTitle.className = 'font-bold text-sm sm:text-base mb-1 text-emerald-300';
+                    gameState.grid[ctxObj.nodeY][ctxObj.nodeX] = ' ';
+                    gameState.nodesRemaining--;
+                    spawnBurst(ctxObj.nodeX, ctxObj.nodeY, '#fbbf24', 20);
+                } else {
+                    feedbackTitle.textContent = '✅ Korrekt! Du reddede dit liv og skubbede fjenden væk!';
+                    feedbackTitle.className = 'font-bold text-sm sm:text-base mb-1 text-emerald-300';
+                    if (ctxObj.ghost) {
+                        ctxObj.ghost.x = ctxObj.ghost.spawnX;
+                        ctxObj.ghost.y = ctxObj.ghost.spawnY;
+                    }
+                    gameState.invulnTimer = 2.5;
+                }
+            } else {
+                SoundFX.wrong();
+                gameState.lives = Math.max(0, gameState.lives - 1);
+                feedbackBox.className = 'rounded-2xl p-4 mb-4 border border-rose-500/50 bg-rose-950/40 text-xs sm:text-sm leading-relaxed';
+                if (ctxObj.type === 'NODE') {
+                    feedbackTitle.textContent = '❌ Forkert svar – du mistede 1 liv! Knudepunktet forbliver låst.';
+                    feedbackTitle.className = 'font-bold text-sm sm:text-base mb-1 text-rose-300';
+                    // Flyt spilleren tilbage til startpositionen så knudepunktet ikke genudløses med det samme
+                    gameState.player.x = 10;
+                    gameState.player.y = 11;
+                    gameState.player.dirX = 0;
+                    gameState.player.dirY = 0;
+                    gameState.invulnTimer = 2.0;
+                } else {
+                    feedbackTitle.textContent = '❌ Forkert svar – du mistede 1 liv!';
+                    feedbackTitle.className = 'font-bold text-sm sm:text-base mb-1 text-rose-300';
+                    if (ctxObj.ghost) {
+                        ctxObj.ghost.x = ctxObj.ghost.spawnX;
+                        ctxObj.ghost.y = ctxObj.ghost.spawnY;
+                    }
+                    gameState.invulnTimer = 2.5;
+                }
+            }
+
+            feedbackExpl.textContent = qObj.explanation;
+            updateHUD();
+        }
+
+        function closeQuestionModal() {
+            document.getElementById('questionModal').classList.add('hidden');
+
+            if (gameState.lives <= 0) {
+                gameState.status = 'GAME_OVER';
+                const highestLevelNum = gameState.unlockedLevelIndex + 1;
+                showEndModal(
+                    "💥",
+                    "GAME OVER – INGEN LIV TILBAGE",
+                    `Du løb tør for liv i magnetfeltet! Dine gennemførte baner er gemt – vend tilbage til hjemskærmen for at fortsætte på Bane ${highestLevelNum} med 3 friske liv.`,
+                    "TILBAGE TIL HJEMSKÆRMEN 🏠",
+                    "from-rose-600 to-red-700"
+                );
+                return;
+            }
+
+            gameState.status = 'PLAYING';
+            focusGameCanvas();
+            checkLevelComplete();
+            lastTime = performance.now();
+        }
+
+        function runMiniCalc() {
+            const raw = document.getElementById('calcInput').value.trim();
+            const out = document.getElementById('calcOutput');
+            if (!raw) {
+                out.textContent = 'Indtast et regneudtryk, f.eks. 450 / 0.025';
+                return;
+            }
+            // Tillad kun sikre matematiske tegn og videnskabelig notation
+            const sanitized = raw.replace(/,/g, '.');
+            if (!/^[0-9eE.+\-*/() \t]+$/.test(sanitized)) {
+                out.textContent = 'Ugyldige tegn – brug kun tal, +, -, *, /, (, ) og e (f.eks. 1.6e-19)';
+                return;
+            }
+            try {
+                const val = Function(`"use strict"; return (${sanitized});`)();
+                if (typeof val === 'number' && Number.isFinite(val)) {
+                    const sci = (Math.abs(val) >= 1e5 || (Math.abs(val) > 0 && Math.abs(val) < 1e-3))
+                        ? `  (${val.toExponential(3)})`
+                        : '';
+                    out.textContent = `= ${Number(val.toPrecision(6))}${sci}`;
+                } else {
+                    out.textContent = 'Resultatet er ikke et gyldigt tal.';
+                }
+            } catch (err) {
+                out.textContent = 'Syntaksfejl i regneudtrykket.';
+            }
+        }
+
+        /* ==========================================================================
+           10. SLUTMODAL & FORMELSAMLING
+           ========================================================================== */
+        function showEndModal(emoji, title, desc, btnLabel, gradientClass) {
+            document.getElementById('endEmoji').textContent = emoji;
+            document.getElementById('endTitle').textContent = title;
+            document.getElementById('endDesc').textContent = desc;
+            document.getElementById('endScoreVal').textContent = gameState.score;
+            document.getElementById('endAccuracyVal').textContent = `${gameState.correctQuestions} / ${gameState.totalQuestions}`;
+
+            const btn = document.getElementById('endActionBtn');
+            btn.textContent = btnLabel;
+            btn.className = `arcade-btn w-full py-3.5 rounded-2xl bg-gradient-to-r ${gradientClass} text-white font-extrabold text-sm sm:text-base shadow-lg`;
+
+            document.getElementById('endModal').classList.remove('hidden');
+        }
+
+        function handleEndAction() {
+            document.getElementById('endModal').classList.add('hidden');
+            if (gameState.status === 'LEVEL_CLEAR') {
+                loadLevel(gameState.levelIndex + 1);
+                gameState.status = 'PLAYING';
+                focusGameCanvas();
+                lastTime = performance.now();
+            } else {
+                showHomeScreen();
+            }
+        }
+
+        function toggleFormulaModal(show) {
+            const modal = document.getElementById('formulaModal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+                if (gameState.status === 'PLAYING') {
+                    focusGameCanvas();
+                }
+            }
+        }
+
+        /* ==========================================================================
+           11. RESPONSIVT CANVAS & RENDERING
+           ========================================================================== */
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvasWrapper');
+            if (!wrapper) return;
+            const maxWidth = wrapper.clientWidth - 16;
+            const maxHeight = Math.max(260, Math.min(window.innerHeight * 0.56, 540));
+
+            const tileW = Math.floor(maxWidth / gameState.cols);
+            const tileH = Math.floor(maxHeight / gameState.rows);
+            const tile = Math.max(16, Math.min(tileW, tileH));
+
+            gameState.tileSize = tile;
+            canvas.width = gameState.cols * tile;
+            canvas.height = gameState.rows * tile;
+            canvas.style.width = `${canvas.width}px`;
+            canvas.style.height = `${canvas.height}px`;
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            drawGame(performance.now());
+        });
+
+        function drawGame(now) {
+            const ts = gameState.tileSize;
+            const lvl = LEVELS[gameState.levelIndex];
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Baggrundsgitter (subtile elektromagnetiske feltlinjer)
+            ctx.fillStyle = '#040814';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.32)';
+            ctx.lineWidth = 1;
+            for (let c = 0; c <= gameState.cols; c++) {
+                ctx.beginPath();
+                ctx.moveTo(c * ts, 0);
+                ctx.lineTo(c * ts, canvas.height);
+                ctx.stroke();
+            }
+            for (let r = 0; r <= gameState.rows; r++) {
+                ctx.beginPath();
+                ctx.moveTo(0, r * ts);
+                ctx.lineTo(canvas.width, r * ts);
+                ctx.stroke();
+            }
+
+            // Tegn labyrint, energikvanter, power-ups og kvanteknudepunkter
+            for (let r = 0; r < gameState.rows; r++) {
+                for (let c = 0; c < gameState.cols; c++) {
+                    const cell = gameState.grid[r][c];
+                    const x = c * ts;
+                    const y = r * ts;
+
+                    if (cell === '#') {
+                        ctx.fillStyle = lvl.wallFill;
+                        ctx.strokeStyle = lvl.wallColor;
+                        ctx.lineWidth = 1.6;
+                        const pad = 1.5;
+                        ctx.beginPath();
+                        ctx.roundRect(x + pad, y + pad, ts - pad * 2, ts - pad * 2, Math.max(4, ts * 0.2));
+                        ctx.fill();
+                        ctx.stroke();
+                    } else if (cell === '.') {
+                        ctx.fillStyle = '#bae6fd';
+                        ctx.beginPath();
+                        ctx.arc(x + ts / 2, y + ts / 2, Math.max(2.2, ts * 0.1), 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (cell === 'o') {
+                        const pulse = 1 + Math.sin(now * 0.008) * 0.22;
+                        ctx.fillStyle = '#c084fc';
+                        ctx.shadowColor = '#c084fc';
+                        ctx.shadowBlur = 10;
+                        ctx.beginPath();
+                        ctx.arc(x + ts / 2, y + ts / 2, ts * 0.25 * pulse, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    } else if (cell === 'N') {
+                        // Kvanteknudepunkt (roterende diamant + spørgsmålstegn)
+                        const cx = x + ts / 2;
+                        const cy = y + ts / 2;
+                        const rad = ts * 0.36;
+                        ctx.save();
+                        ctx.translate(cx, cy);
+                        ctx.rotate(now * 0.002);
+                        ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+                        ctx.strokeStyle = '#fbbf24';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(0, -rad);
+                        ctx.lineTo(rad, 0);
+                        ctx.lineTo(0, rad);
+                        ctx.lineTo(-rad, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+
+                        ctx.fillStyle = '#fef08a';
+                        ctx.font = `bold ${Math.max(10, Math.floor(ts * 0.42))}px "JetBrains Mono", monospace`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('?', cx, cy + 1);
+                    }
+                }
+            }
+
+            // Tegn partikeleffekter
+            gameState.particles.forEach(pt => {
+                ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x * ts, pt.y * ts, Math.max(2, ts * 0.11), 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Tegn fjender (Felt-forstyrrelser)
+            gameState.ghosts.forEach(g => {
+                const gx = (g.x + 0.5) * ts;
+                const gy = (g.y + 0.5) * ts;
+                const r = ts * 0.38;
+                const frightened = gameState.powerTimer > 0;
+
+                ctx.fillStyle = frightened ? '#3b82f6' : g.color;
+                ctx.beginPath();
+                ctx.arc(gx, gy - r * 0.12, r, Math.PI, 0, false);
+                ctx.lineTo(gx + r, gy + r * 0.85);
+                ctx.lineTo(gx + r * 0.35, gy + r * 0.55);
+                ctx.lineTo(gx, gy + r * 0.85);
+                ctx.lineTo(gx - r * 0.35, gy + r * 0.55);
+                ctx.lineTo(gx - r, gy + r * 0.85);
+                ctx.closePath();
+                ctx.fill();
+
+                // Øjne
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(gx - r * 0.32, gy - r * 0.15, r * 0.22, 0, Math.PI * 2);
+                ctx.arc(gx + r * 0.32, gy - r * 0.15, r * 0.22, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = frightened ? '#fef08a' : '#0f172a';
+                ctx.beginPath();
+                ctx.arc(gx - r * 0.32 + g.dirX * 2, gy - r * 0.15 + g.dirY * 2, r * 0.11, 0, Math.PI * 2);
+                ctx.arc(gx + r * 0.32 + g.dirX * 2, gy - r * 0.15 + g.dirY * 2, r * 0.11, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Tegn spillerens ladede partikel
+            const p = gameState.player;
+            const px = (p.x + 0.5) * ts;
+            const py = (p.y + 0.5) * ts;
+            const pr = ts * 0.4;
+
+            if (gameState.invulnTimer <= 0 || Math.floor(now / 90) % 2 === 0) {
+                ctx.save();
+                ctx.shadowColor = lvl.particleColor;
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = lvl.particleColor;
+                ctx.beginPath();
+                ctx.arc(px, py, pr, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Partikelsymbol (p⁺, e⁻, α²⁺) i ren Unicode
+                ctx.fillStyle = '#040814';
+                ctx.font = `800 ${Math.max(10, Math.floor(ts * 0.36))}px "JetBrains Mono", monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(lvl.particleSymbol, px, py + 1);
+            }
+        }
+
+        /* ==========================================================================
+           12. HOVED-GAMELOOP
+           ========================================================================== */
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            if (gameState.status === 'PLAYING') {
+                if (gameState.powerTimer > 0) {
+                    gameState.powerTimer = Math.max(0, gameState.powerTimer - dt);
+                    updateHUD();
+                }
+                if (gameState.invulnTimer > 0) {
+                    gameState.invulnTimer = Math.max(0, gameState.invulnTimer - dt);
+                }
+
+                // Opdater partikeleffekter
+                for (let i = gameState.particles.length - 1; i >= 0; i--) {
+                    const pt = gameState.particles[i];
+                    pt.x += pt.vx * dt;
+                    pt.y += pt.vy * dt;
+                    pt.life -= dt;
+                    if (pt.life <= 0) gameState.particles.splice(i, 1);
+                }
+
+                updatePlayer(dt);
+                if (gameState.status === 'PLAYING') {
+                    updateGhosts(dt);
+                }
+            }
+
+            drawGame(now);
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialiser spil ved indlæsning
+        window.onload = function () {
+            loadSavedProgress();
+            renderHomeScreen();
+            resizeCanvas();
+            loadLevel(gameState.selectedStartLevel);
+            drawGame(performance.now());
+        };
+    </script>
+</body>
+</html>
