@@ -1,3 +1,15 @@
+<link rel="stylesheet" href="style.css">
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']],
+      processEscapes: true
+    }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
 # Analyse af mekanisk energi i Vernier Video Analysis
 
 I dette ark skal I analysere jeres grafer for kinetisk energi ($E_{\text{kin}}$), potentiel energi ($E_{\text{pot}}$) og mekanisk energi ($E_{\text{mek}}$) for jeres hoppende bold.
