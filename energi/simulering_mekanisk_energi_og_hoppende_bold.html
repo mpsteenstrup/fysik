@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mekanisk Energi – Interaktiv Fysiksimulering</title>
+  <!-- Indlæs Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom scrollbar for clean look */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    canvas {
+      touch-action: none; /* Forhindrer scroll ved berøring af grafen på iPad/mobil */
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 px-4 py-3 sm:px-6 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+          <span class="inline-block w-3 h-3 rounded-full bg-emerald-500"></span>
+          Mekanisk Energi: Hoppende Bold
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500">
+          Støjfri fysiksimulering (<i>g</i> = 9,82 m/s<sup>2</sup>) inspireret af Vernier Video Analysis
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg self-start sm:self-auto">
+        <span class="font-semibold text-slate-800">Tip:</span> Træk eller klik direkte på grafen for at undersøge tidspunkter
+      </div>
+    </div>
+  </header>
+
+  <!-- Hovedindhold: 2-kolonne dashboard -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- VENSTRE KOLONNE: Animationsvindue & Kontrolpanel (5 kolonner på desktop) -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+        
+        <!-- Animationskort med højde- og energisøjler -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wider">Fysisk opstilling</h2>
+            <span id="statusBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              Klar til start
+            </span>
+          </div>
+
+          <!-- Canvas til animation og live energisøjler -->
+          <div class="relative w-full h-72 sm:h-80 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+            <canvas id="simCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Afspilningskontroller (Vernier-inspireret) -->
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 bg-slate-100 p-2 rounded-xl border border-slate-200">
+            <div class="flex items-center gap-1.5">
+              <button id="btnPlayPause" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm shadow-sm transition flex items-center gap-1.5">
+                <span id="playIcon">▶</span>
+                <span id="playText">Afspil</span>
+              </button>
+              <button id="btnReset" class="px-3 py-2 rounded-lg bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-sm transition" title="Nulstil til t = 0">
+                ↺ Nulstil
+              </button>
+            </div>
+
+            <!-- Trinvist frem/tilbage (Billede for billede) -->
+            <div class="flex items-center gap-1" title="Trinvis analyse (billede for billede)">
+              <button id="btnStepBack" class="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-sm transition">
+                ◀|
+              </button>
+              <button id="btnStepForward" class="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-sm transition">
+                |▶
+              </button>
+            </div>
+
+            <!-- Hastighedsvælger -->
+            <div class="flex items-center bg-white rounded-lg border border-slate-300 p-0.5 text-xs font-medium">
+              <button id="btnSpeedNormal" class="px-2.5 py-1.5 rounded-md bg-slate-800 text-white transition">
+                1,0x
+              </button>
+              <button id="btnSpeedSlow" class="px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">
+                0,25x
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parametre & Boldtype-kort -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+          <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wider">Forsøgsindstillinger</h2>
+
+          <!-- Boldtype forudindstillinger (til Øvelse 4) -->
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1.5">Vælg boldtype (elasticitet)</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-ball="tennis" class="ball-preset-btn py-2 px-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-semibold text-xs text-center transition">
+                🎾 Tennisbold<br><span class="font-normal text-[11px] text-blue-700">~60% energi/hop</span>
+              </button>
+              <button data-ball="bouncy" class="ball-preset-btn py-2 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs text-center transition">
+                🔴 Hoppebold<br><span class="font-normal text-[11px] text-slate-500">~88% energi/hop</span>
+              </button>
+              <button data-ball="clay" class="ball-preset-btn py-2 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs text-center transition">
+                🟤 Modellervoks<br><span class="font-normal text-[11px] text-slate-500">0% opspring</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Skydere til Starthøjde og Masse -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-slate-700">Starthøjde (<i>y</i><sub>0</sub>)</span>
+                <span id="valHeight" class="font-bold text-slate-900">2,00 m</span>
+              </div>
+              <input id="sliderHeight" type="range" min="0.50" max="2.50" step="0.05" value="2.00" class="w-full accent-blue-600 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-slate-700">Masse (<i>m</i>)</span>
+                <span id="valMass" class="font-bold text-slate-900">0,06 kg</span>
+              </div>
+              <input id="sliderMass" type="range" min="0.05" max="0.50" step="0.01" value="0.06" class="w-full accent-blue-600 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Diskret checkbox til videoanalyse-støj -->
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <label for="chkNoise" class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer select-none">
+              <input id="chkNoise" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span>Vis realistisk videoanalyse-støj (måleusikkerhed på <i>E</i><sub>kin</sub>)</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- HØJRE KOLONNE: Interaktiv energigraf (Vernier-stil) (7 kolonner på desktop) -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex-1 flex flex-col">
+          
+          <!-- Top-bjælke med Vernier-lignende serievælger (Y-akse kontrol) -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wider">Energigraf: E(t)</h2>
+              <p class="text-xs text-slate-500">Slå kurver til og fra herunder for at isolere energiformerne</p>
+            </div>
+
+            <!-- Tjekbokse til E_pot, E_kin og E_mek -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-blue-700 cursor-pointer select-none">
+                <input id="toggleEpot" type="checkbox" checked class="w-4 h-4 rounded accent-blue-600 cursor-pointer" />
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
+                <span><i>E</i><sub>pot</sub></span>
+              </label>
+
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-red-600 cursor-pointer select-none">
+                <input id="toggleEkin" type="checkbox" checked class="w-4 h-4 rounded accent-red-600 cursor-pointer" />
+                <span class="w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></span>
+                <span><i>E</i><sub>kin</sub></span>
+              </label>
+
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 cursor-pointer select-none">
+                <input id="toggleEmek" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>
+                <span><i>E</i><sub>mek</sub></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Interaktivt "Examine"-aflæsningspanel -->
+          <div class="mt-3 bg-slate-900 text-white rounded-xl p-3 shadow-inner grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+            <div class="bg-slate-800/80 rounded-lg p-2">
+              <div class="text-slate-400 text-[11px]">Tid (<i>t</i>)</div>
+              <div id="readoutT" class="font-mono font-bold text-sm text-amber-300">0,00 s</div>
+            </div>
+            <div class="bg-slate-800/80 rounded-lg p-2">
+              <div class="text-slate-400 text-[11px]">Højde (<i>y</i>)</div>
+              <div id="readoutY" class="font-mono font-bold text-sm text-white">2,00 m</div>
+            </div>
+            <div class="bg-slate-800/80 rounded-lg p-2">
+              <div class="text-slate-400 text-[11px]">Fart (<i>v</i>)</div>
+              <div id="readoutV" class="font-mono font-bold text-sm text-white">0,00 m/s</div>
+            </div>
+            <div class="bg-blue-950/90 border border-blue-800/60 rounded-lg p-2">
+              <div class="text-blue-300 text-[11px]"><i>E</i><sub>pot</sub></div>
+              <div id="readoutEpot" class="font-mono font-bold text-sm text-blue-200">1,18 J</div>
+            </div>
+            <div class="bg-red-950/90 border border-red-800/60 rounded-lg p-2">
+              <div class="text-red-300 text-[11px]"><i>E</i><sub>kin</sub></div>
+              <div id="readoutEkin" class="font-mono font-bold text-sm text-red-200">0,00 J</div>
+            </div>
+            <div class="bg-emerald-950/90 border border-emerald-800/60 rounded-lg p-2">
+              <div class="text-emerald-300 text-[11px]"><i>E</i><sub>mek</sub></div>
+              <div id="readoutEmek" class="font-mono font-bold text-sm text-emerald-200">1,18 J</div>
+            </div>
+          </div>
+
+          <!-- Graf Canvas -->
+          <div class="relative flex-1 min-h-[300px] sm:min-h-[340px] mt-3 bg-white rounded-xl border border-slate-200 overflow-hidden cursor-crosshair">
+            <canvas id="graphCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+            <span>Hold musen hen over eller træk på grafen for at bruge <strong>Examine</strong>-linjen.</span>
+            <span id="phaseInfo" class="font-medium text-slate-700">Fase: Frit fald</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- NEDERSTE SEKTION: Indbygget elevøvelsespanel -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="bg-slate-800 text-white px-4 py-3 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">Elevøvelser: Trin-for-trin energianalyse</h2>
+          <p class="text-xs text-slate-300">Vælg en øvelse herunder og brug grafen og afspilningsknapperne til at finde svarene</p>
+        </div>
+        <!-- Øvelses-faner -->
+        <div class="flex flex-wrap gap-1.5" id="exerciseTabs">
+          <button data-ex="1" class="ex-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition">
+            Øvelse 1: Frys billedet
+          </button>
+          <button data-ex="2" class="ex-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600 transition">
+            Øvelse 2: Energibyttelegen
+          </button>
+          <button data-ex="3" class="ex-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600 transition">
+            Øvelse 3: Trappetrinnet
+          </button>
+          <button data-ex="4" class="ex-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600 transition">
+            Øvelse 4: Hvad nu hvis...
+          </button>
+        </div>
+      </div>
+
+      <!-- Øvelsesindhold -->
+      <div class="p-4 sm:p-6">
+        <!-- Øvelse 1 -->
+        <div id="ex-content-1" class="ex-content space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-base">Øvelse 1: "Frys billedet" (Kobl video og graf)</h3>
+              <p class="text-sm text-slate-600 mt-1">
+                Sørg for, at alle tre energier (<i>E</i><sub>pot</sub>, <i>E</i><sub>kin</sub> og <i>E</i><sub>mek</sub>) er slået til. Træk Examine-linjen hen over grafen (eller brug trin-knapperne <code class="bg-slate-100 px-1.5 py-0.5 rounded border text-xs">◀|</code> og <code class="bg-slate-100 px-1.5 py-0.5 rounded border text-xs">|▶</code>) for at finde de 4 øjeblikke herunder, og indtast de aflæste værdier i skemaet.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btnCheckEx1" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs shadow-sm transition">
+                ✓ Tjek mine tal
+              </button>
+              <button id="btnClearEx1" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition">
+                Ryd felter
+              </button>
+            </div>
+          </div>
+
+          <!-- Interaktivt aflæsningsskema -->
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-semibold">Hændelse i bevægelsen</th>
+                  <th class="py-2.5 px-2 font-semibold w-28">Tid <i>t</i> (s)</th>
+                  <th class="py-2.5 px-2 font-semibold text-blue-700 w-28"><i>E</i><sub>pot</sub> (J)</th>
+                  <th class="py-2.5 px-2 font-semibold text-red-600 w-28"><i>E</i><sub>kin</sub> (J)</th>
+                  <th class="py-2.5 px-2 font-semibold text-emerald-700 w-28"><i>E</i><sub>mek</sub> (J)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 bg-white">
+                <tr data-row="0">
+                  <td class="py-2.5 px-3">
+                    <div class="font-semibold text-slate-800">1. Bolden slippes</div>
+                    <div class="text-[11px] text-slate-500">Lige i starten af faldet</div>
+                  </td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="t" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="epot" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="ekin" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="emek" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                </tr>
+                <tr data-row="1">
+                  <td class="py-2.5 px-3">
+                    <div class="font-semibold text-slate-800">2. Lige før 1. nedslag</div>
+                    <div class="text-[11px] text-slate-500">Maksimal fart lige inden gulvet</div>
+                  </td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="t" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="epot" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="ekin" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="emek" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                </tr>
+                <tr data-row="2">
+                  <td class="py-2.5 px-3">
+                    <div class="font-semibold text-slate-800">3. Vendepunktet på gulvet</div>
+                    <div class="text-[11px] text-slate-500">Bolden er trykket helt flad</div>
+                  </td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="t" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="epot" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="ekin" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="emek" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                </tr>
+                <tr data-row="3">
+                  <td class="py-2.5 px-3">
+                    <div class="font-semibold text-slate-800">4. Toppunktet efter 1. hop</div>
+                    <div class="text-[11px] text-slate-500">Højeste punkt efter opspring</div>
+                  </td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="t" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="epot" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="ekin" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                  <td class="p-2"><input type="text" inputmode="decimal" data-field="emek" placeholder="0,00" class="ex1-input w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Feedback-besked fra tjek-knap -->
+          <div id="ex1Feedback" class="hidden text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border"></div>
+
+          <!-- Refleksionsspørgsmål -->
+          <div class="bg-blue-50/70 border border-blue-200 p-3.5 rounded-xl text-slate-800 space-y-2">
+            <p class="font-semibold text-blue-900 text-sm">Spørgsmål til jeres aflæsninger:</p>
+            <p class="text-xs sm:text-sm">
+              1. Hvilke værdier har <i>E</i><sub>pot</sub>, <i>E</i><sub>kin</sub> og <i>E</i><sub>mek</sub> i de fire øjeblikke, og hvordan hænger tallene i hver række sammen?
+            </p>
+            <p class="text-xs sm:text-sm">
+              2. Hvornår er <i>E</i><sub>kin</sub> lig med 0,00 J, og hvad laver bolden præcis i de øjeblikke? (Kig særligt på række 3!)
+            </p>
+            <textarea id="ex1Reflection" rows="2" placeholder="Skriv jeres svar og observationer her..." class="w-full mt-1 p-2.5 rounded-lg border border-blue-200 bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+        </div>
+
+        <!-- Øvelse 2 -->
+        <div id="ex-content-2" class="ex-content hidden space-y-3">
+          <h3 class="font-bold text-slate-900 text-base">Øvelse 2: Energibyttelegen (Kun <i>E</i><sub>pot</sub> og <i>E</i><sub>kin</sub>)</h3>
+          <p class="text-sm text-slate-600">
+            Slå <strong><i>E</i><sub>mek</sub> fra</strong> i tjekboksen over grafen, så I kun kigger på den blå (<i>E</i><sub>pot</sub>) og den røde (<i>E</i><sub>kin</sub>) kurve.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1">
+              <p class="font-semibold text-slate-800">A) Symmetri i bevægelsen</p>
+              <p class="text-xs sm:text-sm text-slate-600">
+                Find et tidsrum, hvor <i>E</i><sub>pot</sub> falder. Hvad sker der med <i>E</i><sub>kin</sub> i præcis samme tidsrum? Og hvad sker der på vej op efter et hop?
+              </p>
+            </div>
+            <div class="bg-blue-50/70 border border-blue-200 p-3.5 rounded-xl space-y-1">
+              <p class="font-semibold text-blue-900">B) Krydsningspunkterne</p>
+              <p class="text-xs sm:text-sm text-slate-700">
+                Placer Examine-linjen præcis dér, hvor <i>E</i><sub>pot</sub> og <i>E</i><sub>kin</sub> krydser hinanden. Hvor højt oppe er bolden i forhold til sit toppunkt, og hvordan er energien fordelt?
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Øvelse 3 -->
+        <div id="ex-content-3" class="ex-content hidden space-y-3">
+          <h3 class="font-bold text-slate-900 text-base">Øvelse 3: Trappetrinnet (Forstå energitabet)</h3>
+          <p class="text-sm text-slate-600">
+            Slå <strong><i>E</i><sub>mek</sub> til</strong> igen, og slå <i>E</i><sub>pot</sub> og <i>E</i><sub>kin</sub> fra, så den grønne kurve står helt alene.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1">
+              <p class="font-semibold text-slate-800">A) Hvorfor ligner grafen en trappe?</p>
+              <p class="text-xs sm:text-sm text-slate-600">
+                Hvorfor er <i>E</i><sub>mek</sub>-grafen helt vandret på "trinene" (mens bolden er i luften), og hvad sker der i det øjeblik, grafen falder ned til næste trin?
+              </p>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-200 p-3.5 rounded-xl space-y-1">
+              <p class="font-semibold text-emerald-900">B) Beregn det procentvise energitab</p>
+              <p class="text-xs sm:text-sm text-slate-700">
+                Aflæs <i>E</i><sub>mek</sub> på første trin (før 1. hop) og på andet trin (efter 1. hop). Hvor mange procent energi er omdannet til varme og lyd i bold og gulv?
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Øvelse 4 -->
+        <div id="ex-content-4" class="ex-content hidden space-y-3">
+          <h3 class="font-bold text-slate-900 text-base">Øvelse 4: "Hvad nu hvis..." (Sammenlign boldtyper)</h3>
+          <p class="text-sm text-slate-600">
+            Forudsig først i hovedet eller på papir, hvordan <i>E</i><sub>mek</sub>-trappen ser ud for forskellige materialer. Test derefter jeres forudsigelse ved at skifte boldtype i venstre side!
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1">
+              <p class="font-semibold text-slate-800">1. Hoppebold (høj elasticitet)</p>
+              <p class="text-xs sm:text-sm text-slate-600">
+                Skift til <strong>Hoppebold</strong>. Hvorfor er trinnene på <i>E</i><sub>mek</sub>-grafen meget mindre her end ved tennisbolden?
+              </p>
+            </div>
+            <div class="bg-amber-50/70 border border-amber-200 p-3.5 rounded-xl space-y-1">
+              <p class="font-semibold text-amber-900">2. Modellervoks (uelastisk stød)</p>
+              <p class="text-xs sm:text-sm text-slate-700">
+                Skift til <strong>Modellervoks</strong>. Hvor bliver al den mekaniske energi af ved første nedslag?
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * FYSISK MOTOR & INTERAKTIV SIMULERING
+     * Beregner en nøjagtig, forudberegnet tidsserie (0 til 4,0 s) med dt = 0,005 s,
+     * inklusive en realistisk elastisk kontaktfase (ca. 0,04 s) ved hvert gulvnedslag,
+     * så E_kin kortvarigt går gennem 0 J i vendepunktet (til Øvelse 1).
+     */
+
+    const G = 9.82; // Dansk standardværdi for tyngdeacceleration (m/s^2)
+    const DT = 0.005; // Tidsskridt i sekunder (200 Hz intern opløsning)
+    const MAX_TIME = 3.8; // Samlet varighed af optagelsen (s)
+    const CONTACT_DURATION = 0.045; // Varighed af elastisk deformation på gulvet (s)
+
+    // Boldtyper med energibevarelsesfaktor (e^2 = E_efter / E_før) og udseende
+    const BALL_PRESETS = {
+      tennis: {
+        name: 'Tennisbold',
+        energyRetention: 0.60,
+        color: '#eab308',
+        stroke: '#a16207',
+        seamColor: '#fef08a'
+      },
+      bouncy: {
+        name: 'Hoppebold',
+        energyRetention: 0.88,
+        color: '#ef4444',
+        stroke: '#991b1b',
+        seamColor: '#fca5a5'
+      },
+      clay: {
+        name: 'Modellervoks',
+        energyRetention: 0.00,
+        color: '#78350f',
+        stroke: '#451a03',
+        seamColor: '#92400e'
+      }
+    };
+
+    // Tilstandsvariabler
+    const state = {
+      ballType: 'tennis',
+      y0: 2.00,          // Starthøjde (m)
+      mass: 0.06,        // Masse (kg)
+      noiseEnabled: false,
+      showEpot: true,
+      showEkin: true,
+      showEmek: true,
+      currentTime: 0,
+      isPlaying: false,
+      playbackSpeed: 1.00,
+      data: [],          // Array af { t, y, v, epot, ekin, emek, squash, phase }
+      lastFrameTimestamp: null
+    };
+
+    // DOM-elementer
+    const simCanvas = document.getElementById('simCanvas');
+    const simCtx = simCanvas.getContext('2d');
+    const graphCanvas = document.getElementById('graphCanvas');
+    const graphCtx = graphCanvas.getContext('2d');
+
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const playIcon = document.getElementById('playIcon');
+    const playText = document.getElementById('playText');
+    const btnReset = document.getElementById('btnReset');
+    const btnStepBack = document.getElementById('btnStepBack');
+    const btnStepForward = document.getElementById('btnStepForward');
+    const btnSpeedNormal = document.getElementById('btnSpeedNormal');
+    const btnSpeedSlow = document.getElementById('btnSpeedSlow');
+    const statusBadge = document.getElementById('statusBadge');
+
+    const sliderHeight = document.getElementById('sliderHeight');
+    const sliderMass = document.getElementById('sliderMass');
+    const valHeight = document.getElementById('valHeight');
+    const valMass = document.getElementById('valMass');
+    const chkNoise = document.getElementById('chkNoise');
+
+    const toggleEpot = document.getElementById('toggleEpot');
+    const toggleEkin = document.getElementById('toggleEkin');
+    const toggleEmek = document.getElementById('toggleEmek');
+
+    const readoutT = document.getElementById('readoutT');
+    const readoutY = document.getElementById('readoutY');
+    const readoutV = document.getElementById('readoutV');
+    const readoutEpot = document.getElementById('readoutEpot');
+    const readoutEkin = document.getElementById('readoutEkin');
+    const readoutEmek = document.getElementById('readoutEmek');
+    const phaseInfo = document.getElementById('phaseInfo');
+
+    // Hjælpefunktion: Formatér tal med dansk komma
+    function fmt(num, decimals = 2) {
+      return num.toFixed(decimals).replace('.', ',');
+    }
+
+    /**
+     * Genererer hele datasættet for det valgte forsøg.
+     * Håndterer frit fald, opspring og den korte elastiske kontaktfase på gulvet.
+     */
+    function generateSimulationData() {
+      const data = [];
+      const preset = BALL_PRESETS[state.ballType];
+      const retention = preset.energyRetention;
+      const restitution = Math.sqrt(retention); // v_efter / v_før
+
+      let t = 0;
+      let y = state.y0;
+      let v = 0;
+      let currentEmek = state.mass * G * state.y0;
+
+      // Kontaktfase-variabler
+      let inContact = false;
+      let contactTimer = 0;
+      let vImpact = 0;
+      let vRebound = 0;
+      let eBeforeImpact = currentEmek;
+      let eAfterImpact = currentEmek * retention;
+      let settled = false;
+
+      // Deterministisk pseudo-støj generator (så støjen ikke flimrer ved gentegning)
+      let seed = 42;
+      function pseudoRandom() {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return (seed / 4294967296) - 0.5;
+      }
+
+      const steps = Math.floor(MAX_TIME / DT);
+
+      for (let i = 0; i <= steps; i++) {
+        t = i * DT;
+        let squash = 0; // 0 = rund, op til 0.45 = fladtrykt mod gulvet
+        let phase = 'I luften';
+
+        if (settled) {
+          y = 0;
+          v = 0;
+          currentEmek = 0;
+          squash = state.ballType === 'clay' ? 0.38 : 0; // Modellervoks forbliver flad
+          phase = 'Ligger stille på gulvet';
+        } else if (inContact) {
+          contactTimer += DT;
+          const progress = Math.min(contactTimer / CONTACT_DURATION, 1);
+
+          if (state.ballType === 'clay') {
+            // Uelastisk stød: farten bremses ned til 0, og bolden bliver liggende
+            v = -vImpact * (1 - progress);
+            squash = 0.38 * Math.sin(progress * Math.PI * 0.5);
+            currentEmek = eBeforeImpact * Math.pow(1 - progress, 2);
+            phase = 'Nedslag (uelastisk deformation)';
+            if (progress >= 1) {
+              inContact = false;
+              settled = true;
+              v = 0;
+              currentEmek = 0;
+            }
+          } else {
+            // Elastisk kontaktfase: sinus-profil for hastighed fra -vImpact gennem 0 til +vRebound
+            // Ved progress = 0.5 er v = 0 (vendepunktet på gulvet!)
+            const angle = progress * Math.PI;
+            squash = 0.35 * Math.sin(angle);
+            phase = 'Vendepunkt på gulvet (elastisk stød)';
+
+            if (progress < 0.5) {
+              // Første halvdel af stødet: nedbremsning til v = 0
+              const localP = progress * 2; // 0 -> 1
+              v = -vImpact * Math.cos(localP * Math.PI * 0.5);
+            } else {
+              // Anden halvdel af stødet: acceleration opad til vRebound
+              const localP = (progress - 0.5) * 2; // 0 -> 1
+              v = vRebound * Math.sin(localP * Math.PI * 0.5);
+            }
+
+            // E_mek falder glidende fra eBeforeImpact til eAfterImpact gennem stødet
+            currentEmek = eBeforeImpact - (eBeforeImpact - eAfterImpact) * (0.5 - 0.5 * Math.cos(angle));
+
+            if (progress >= 1) {
+              inContact = false;
+              v = vRebound;
+              y = 0.0001;
+              currentEmek = eAfterImpact;
+            }
+          }
+        } else {
+          // Frit fald / kast opad i tyngdefeltet (analytisk eksakt trin)
+          const yNext = y + v * DT - 0.5 * G * DT * DT;
+          const vNext = v - G * DT;
+
+          if (yNext <= 0 && v < 0) {
+            // Rammer gulvet! Beregn eksakt anslagsfart ud fra nuværende mekaniske energi
+            y = 0;
+            vImpact = Math.sqrt(Math.max(0, (2 * currentEmek) / state.mass));
+            eBeforeImpact = currentEmek;
+            eAfterImpact = currentEmek * retention;
+            vRebound = vImpact * restitution;
+
+            // Hvis hoppehøjden bliver under 1,5 mm, falder bolden til ro
+            if (eAfterImpact < state.mass * G * 0.0015 && state.ballType !== 'clay') {
+              settled = true;
+              v = 0;
+              currentEmek = 0;
+            } else {
+              inContact = true;
+              contactTimer = 0;
+              v = -vImpact;
+            }
+            phase = 'Nedslag på gulv';
+          } else {
+            y = Math.max(0, yNext);
+            v = vNext;
+            phase = v < 0 ? 'Frit fald (nedad)' : 'Stigende (opad)';
+          }
+        }
+
+        // Beregn energier
+        let epot = state.mass * G * y;
+        let ekin;
+
+        if (inContact) {
+          // Under gulvkontakt omsættes kinetisk energi midlertidigt til elastisk potentiel energi i bolden,
+          // så E_kin(t) = 0,5 * m * v^2 dykker helt ned til 0 J i vendepunktet!
+          ekin = 0.5 * state.mass * v * v;
+        } else if (settled) {
+          epot = 0;
+          ekin = 0;
+        } else {
+          // I luften er E_pot + E_kin = currentEmek (numerisk eksakt uden afrundingsdrift)
+          ekin = Math.max(0, currentEmek - epot);
+        }
+
+        // Tilføj valgfri realistisk videoanalyse-støj på E_kin (og dermed E_mek)
+        if (state.noiseEnabled && !settled && ekin > 0.002) {
+          const maxE = state.mass * G * state.y0;
+          const noise = pseudoRandom() * 0.045 * maxE * (ekin / maxE);
+          ekin = Math.max(0, ekin + noise);
+        }
+
+        // Total mekanisk energi (i kontaktøjeblikket medregnes elastisk energi i currentEmek)
+        const emek = inContact ? currentEmek : (epot + ekin);
+
+        data.push({
+          t,
+          y,
+          v,
+          epot,
+          ekin,
+          emek,
+          squash,
+          phase
+        });
+      }
+
+      state.data = data;
+    }
+
+    /**
+     * Finder datapunktet tættest på tidspunktet t
+     */
+    function getSampleAtTime(t) {
+      const clampedT = Math.max(0, Math.min(MAX_TIME, t));
+      const idx = Math.round(clampedT / DT);
+      return state.data[Math.min(idx, state.data.length - 1)];
+    }
+
+    /**
+     * Opdaterer aflæsningsboksen med tal for det aktuelle tidspunkt
+     */
+    function updateReadouts(sample) {
+      readoutT.textContent = `${fmt(sample.t, 2)} s`;
+      readoutY.textContent = `${fmt(sample.y, 2)} m`;
+      readoutV.textContent = `${fmt(Math.abs(sample.v), 2)} m/s`;
+      readoutEpot.textContent = `${fmt(sample.epot, 2)} J`;
+      readoutEkin.textContent = `${fmt(sample.ekin, 2)} J`;
+      readoutEmek.textContent = `${fmt(sample.emek, 2)} J`;
+      phaseInfo.textContent = `Fase: ${sample.phase}`;
+    }
+
+    /**
+     * Tegner venstre canvas: Bolden, højdemåler (0,0 m - 2,5 m) og live energisøjler
+     */
+    function drawSimulation() {
+      const rect = simCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      if (simCanvas.width !== Math.round(rect.width * dpr) || simCanvas.height !== Math.round(rect.height * dpr)) {
+        simCanvas.width = Math.round(rect.width * dpr);
+        simCanvas.height = Math.round(rect.height * dpr);
+      }
+
+      const ctx = simCtx;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const sample = getSampleAtTime(state.currentTime);
+      const preset = BALL_PRESETS[state.ballType];
+
+      // Layout-koordinater
+      const padTop = 24;
+      const padBottom = 34;
+      const floorY = h - padBottom;
+      const maxMeters = 2.6; // Lidt luft over 2,5 m
+      const usableH = floorY - padTop;
+      const pxPerMeter = usableH / maxMeters;
+
+      // 1. Tegn baggrundsgitter for højdemåler
+      const rulerX = 46;
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      for (let m = 0; m <= 2.5; m += 0.5) {
+        const yPos = floorY - m * pxPerMeter;
+        ctx.beginPath();
+        ctx.moveTo(rulerX, yPos);
+        ctx.lineTo(w * 0.56, yPos);
+        ctx.stroke();
+
+        ctx.fillText(`${fmt(m, 1)} m`, rulerX - 8, yPos);
+      }
+
+      // Lodret målestok-linje
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(rulerX, padTop);
+      ctx.lineTo(rulerX, floorY);
+      ctx.stroke();
+
+      // 2. Tegn gulvet
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(12, floorY, w - 24, 6);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(12, floorY);
+      ctx.lineTo(w - 12, floorY);
+      ctx.stroke();
+
+      // Starthøjde-markør (stiplet linje)
+      const startYPos = floorY - state.y0 * pxPerMeter;
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(rulerX + 4, startYPos);
+      ctx.lineTo(w * 0.54, startYPos);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Tegn bolden (med elastisk deformation / squash ved nedslag)
+      const ballCenterX = rulerX + (w * 0.56 - rulerX) * 0.5;
+      const baseRadius = 15;
+      const rx = baseRadius * (1 + sample.squash * 0.85);
+      const ry = baseRadius * (1 - sample.squash * 0.75);
+      const ballBottomY = floorY - sample.y * pxPerMeter;
+      const ballCenterY = ballBottomY - ry;
+
+      // Skygge på gulvet (bliver tydeligere tæt på gulvet)
+      const shadowScale = Math.max(0.2, 1 - sample.y / 2.5);
+      ctx.fillStyle = `rgba(15, 23, 42, ${0.22 * shadowScale})`;
+      ctx.beginPath();
+      ctx.ellipse(ballCenterX, floorY + 2, rx * shadowScale, 3.5 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Selve bolden
+      ctx.fillStyle = preset.color;
+      ctx.strokeStyle = preset.stroke;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(ballCenterX, ballCenterY, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Lille lysrefleks på bolden
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(ballCenterX - rx * 0.3, ballCenterY - ry * 0.3, rx * 0.25, ry * 0.2, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. Live Energisøjler i højre side af animationsfeltet
+      const panelX = w * 0.60;
+      const panelW = w - panelX - 14;
+      const totalE0 = state.mass * G * state.y0;
+      const thermalE = Math.max(0, totalE0 - sample.emek);
+
+      // Baggrundsboks til søjlediagram
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(panelX, padTop - 6, panelW, floorY - padTop + 6, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ENERGIFORDELING', panelX + panelW / 2, padTop + 8);
+
+      const bars = [
+        { label: 'E_pot', val: sample.epot, color: '#2563eb' },
+        { label: 'E_kin', val: sample.ekin, color: '#dc2626' },
+        { label: 'E_mek', val: sample.emek, color: '#059669' },
+        { label: 'Tabt', val: thermalE, color: '#94a3b8' }
+      ];
+
+      const barAreaTop = padTop + 24;
+      const barAreaBottom = floorY - 22;
+      const maxBarH = barAreaBottom - barAreaTop;
+      const colW = panelW / bars.length;
+      const barW = Math.min(20, colW * 0.55);
+
+      bars.forEach((b, idx) => {
+        const cx = panelX + colW * (idx + 0.5);
+        const ratio = totalE0 > 0 ? Math.min(1, Math.max(0, b.val / totalE0)) : 0;
+        const barH = ratio * maxBarH;
+
+        // Baggrundsspor
+        ctx.fillStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.roundRect(cx - barW / 2, barAreaTop, barW, maxBarH, 4);
+        ctx.fill();
+
+        // Aktiv søjle
+        if (barH > 0.5) {
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.roundRect(cx - barW / 2, barAreaBottom - barH, barW, barH, 4);
+          ctx.fill();
+        }
+
+        // Label under søjle
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, cx, barAreaBottom + 12);
+      });
+
+      ctx.restore();
+    }
+
+    /**
+     * Tegner højre canvas: Vernier-inspireret energigraf med Examine-linje
+     */
+    function drawGraph() {
+      const rect = graphCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      if (graphCanvas.width !== Math.round(rect.width * dpr) || graphCanvas.height !== Math.round(rect.height * dpr)) {
+        graphCanvas.width = Math.round(rect.width * dpr);
+        graphCanvas.height = Math.round(rect.height * dpr);
+      }
+
+      const ctx = graphCtx;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Margener omkring plotområdet
+      const padLeft = 56;
+      const padRight = 20;
+      const padTop = 20;
+      const padBottom = 42;
+
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+
+      // Maksimal energi på y-aksen (lidt over E_mek,0)
+      const baseMaxE = state.mass * G * state.y0;
+      const maxY = Math.max(0.5, Math.ceil(baseMaxE * 1.15 * 10) / 10);
+
+      // Hjælpefunktioner til koordinatkonvertering
+      const tToX = (t) => padLeft + (t / MAX_TIME) * plotW;
+      const eToY = (e) => padTop + plotH - (e / maxY) * plotH;
+
+      // 1. Tegn gitterlinjer og akseværdier
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px Inter, sans-serif';
+
+      // Y-akse gitter (5 trin)
+      const ySteps = 5;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= ySteps; i++) {
+        const val = (maxY / ySteps) * i;
+        const yPos = eToY(val);
+        ctx.beginPath();
+        ctx.moveTo(padLeft, yPos);
+        ctx.lineTo(padLeft + plotW, yPos);
+        ctx.stroke();
+
+        ctx.fillText(fmt(val, 2), padLeft - 8, yPos);
+      }
+
+      // X-akse gitter (hvert 0,5 s)
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let t = 0; t <= MAX_TIME + 0.001; t += 0.5) {
+        const xPos = tToX(t);
+        ctx.beginPath();
+        ctx.moveTo(xPos, padTop);
+        ctx.lineTo(xPos, padTop + plotH);
+        ctx.stroke();
+
+        ctx.fillText(fmt(t, 1), xPos, padTop + plotH + 8);
+      }
+
+      // 2. Tegn hovedakser
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, padTop);
+      ctx.lineTo(padLeft, padTop + plotH);
+      ctx.lineTo(padLeft + plotW, padTop + plotH);
+      ctx.stroke();
+
+      // Aksetitler
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Tid t (s)', padLeft + plotW / 2, h - 14);
+
+      ctx.save();
+      ctx.translate(16, padTop + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Energi E (J)', 0, 0);
+      ctx.restore();
+
+      // 3. Tegn energikurverne (og punkter som i Vernier Video Analysis)
+      function plotSeries(key, color, lineWidth = 2.4) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+
+        for (let i = 0; i < state.data.length; i++) {
+          const d = state.data[i];
+          const x = tToX(d.t);
+          const y = eToY(d[key]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Tegn diskrete datapunkter (hvert 6. sample = ca. 33 fps som et rigtigt kamera!)
+        ctx.fillStyle = color;
+        for (let i = 0; i < state.data.length; i += 6) {
+          const d = state.data[i];
+          const x = tToX(d.t);
+          const y = eToY(d[key]);
+          ctx.beginPath();
+          ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (state.showEpot) plotSeries('epot', '#2563eb');
+      if (state.showEkin) plotSeries('ekin', '#dc2626');
+      if (state.showEmek) plotSeries('emek', '#059669', 2.8);
+
+      // 4. Tegn Vernier "Examine"-markør (lodret linje + fremhævede punkter)
+      const examineX = tToX(state.currentTime);
+      const sample = getSampleAtTime(state.currentTime);
+
+      ctx.save();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(examineX, padTop);
+      ctx.lineTo(examineX, padTop + plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      // Fremhævede cirkler på de aktive kurver ved Examine-linjen
+      const markers = [
+        { active: state.showEpot, val: sample.epot, color: '#2563eb' },
+        { active: state.showEkin, val: sample.ekin, color: '#dc2626' },
+        { active: state.showEmek, val: sample.emek, color: '#059669' }
+      ];
+
+      markers.forEach((m) => {
+        if (!m.active) return;
+        const my = eToY(m.val);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = m.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(examineX, my, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      ctx.restore();
+
+      // Gem plot-dimensioner til interaktion
+      graphCanvas._plotBounds = { padLeft, plotW, padTop, plotH };
+    }
+
+    /**
+     * Samlet opdateringsfunktion
+     */
+    function renderAll() {
+      const sample = getSampleAtTime(state.currentTime);
+      updateReadouts(sample);
+      drawSimulation();
+      drawGraph();
+    }
+
+    /**
+     * Animationsloop
+     */
+    function animationLoop(timestamp) {
+      if (!state.isPlaying) {
+        state.lastFrameTimestamp = null;
+        return;
+      }
+
+      if (state.lastFrameTimestamp !== null) {
+        const elapsedSec = (timestamp - state.lastFrameTimestamp) / 1000;
+        // Begræns frame-hop ved faneskift
+        const safeDelta = Math.min(elapsedSec, 0.05) * state.playbackSpeed;
+        state.currentTime += safeDelta;
+
+        if (state.currentTime >= MAX_TIME) {
+          state.currentTime = MAX_TIME;
+          setPlaying(false);
+          statusBadge.textContent = 'Færdig (3,80 s)';
+          statusBadge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300';
+        }
+      }
+
+      state.lastFrameTimestamp = timestamp;
+      renderAll();
+
+      if (state.isPlaying) {
+        requestAnimationFrame(animationLoop);
+      }
+    }
+
+    function setPlaying(play) {
+      state.isPlaying = play;
+      if (play) {
+        if (state.currentTime >= MAX_TIME - 0.01) {
+          state.currentTime = 0;
+        }
+        playIcon.textContent = '⏸';
+        playText.textContent = 'Pause';
+        statusBadge.textContent = state.playbackSpeed < 1 ? 'Afspiller (Slowmotion)' : 'Afspiller';
+        statusBadge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        state.lastFrameTimestamp = null;
+        requestAnimationFrame(animationLoop);
+      } else {
+        playIcon.textContent = '▶';
+        playText.textContent = 'Afspil';
+        if (state.currentTime < MAX_TIME) {
+          statusBadge.textContent = 'Sat på pause';
+          statusBadge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+        }
+      }
+    }
+
+    // --- EVENT LISTENERS ---
+
+    btnPlayPause.addEventListener('click', () => {
+      setPlaying(!state.isPlaying);
+    });
+
+    btnReset.addEventListener('click', () => {
+      setPlaying(false);
+      state.currentTime = 0;
+      statusBadge.textContent = 'Klar til start';
+      statusBadge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200';
+      renderAll();
+    });
+
+    // Trinvis frem/tilbage (svarer til 1 videobillede ved ca. 33 fps -> 0,03 s eller finjustering 0,01 s)
+    btnStepBack.addEventListener('click', () => {
+      setPlaying(false);
+      state.currentTime = Math.max(0, state.currentTime - 0.015);
+      renderAll();
+    });
+
+    btnStepForward.addEventListener('click', () => {
+      setPlaying(false);
+      state.currentTime = Math.min(MAX_TIME, state.currentTime + 0.015);
+      renderAll();
+    });
+
+    // Hastighedsvælger
+    btnSpeedNormal.addEventListener('click', () => {
+      state.playbackSpeed = 1.0;
+      btnSpeedNormal.className = 'px-2.5 py-1.5 rounded-md bg-slate-800 text-white transition';
+      btnSpeedSlow.className = 'px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+      if (state.isPlaying) statusBadge.textContent = 'Afspiller';
+    });
+
+    btnSpeedSlow.addEventListener('click', () => {
+      state.playbackSpeed = 0.25;
+      btnSpeedSlow.className = 'px-2.5 py-1.5 rounded-md bg-slate-800 text-white transition';
+      btnSpeedNormal.className = 'px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+      if (state.isPlaying) statusBadge.textContent = 'Afspiller (Slowmotion)';
+    });
+
+    // Boldtype-knapper
+    document.querySelectorAll('.ball-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ball-preset-btn').forEach((b) => {
+          b.className = 'ball-preset-btn py-2 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs text-center transition';
+        });
+        btn.className = 'ball-preset-btn py-2 px-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-semibold text-xs text-center transition';
+
+        state.ballType = btn.dataset.ball;
+        setPlaying(false);
+        state.currentTime = 0;
+        resetEx1Styling();
+        generateSimulationData();
+        renderAll();
+      });
+    });
+
+    // Skydere (Starthøjde & Masse)
+    sliderHeight.addEventListener('input', (e) => {
+      state.y0 = parseFloat(e.target.value);
+      valHeight.textContent = `${fmt(state.y0, 2)} m`;
+      setPlaying(false);
+      state.currentTime = 0;
+      resetEx1Styling();
+      generateSimulationData();
+      renderAll();
+    });
+
+    sliderMass.addEventListener('input', (e) => {
+      state.mass = parseFloat(e.target.value);
+      valMass.textContent = `${fmt(state.mass, 2)} kg`;
+      resetEx1Styling();
+      generateSimulationData();
+      renderAll();
+    });
+
+    // Støj-toggle
+    chkNoise.addEventListener('change', (e) => {
+      state.noiseEnabled = e.target.checked;
+      generateSimulationData();
+      renderAll();
+    });
+
+    // Kurve-tjekbokse (Y-akse kontrol)
+    toggleEpot.addEventListener('change', (e) => {
+      state.showEpot = e.target.checked;
+      renderAll();
+    });
+
+    toggleEkin.addEventListener('change', (e) => {
+      state.showEkin = e.target.checked;
+      renderAll();
+    });
+
+    toggleEmek.addEventListener('change', (e) => {
+      state.showEmek = e.target.checked;
+      renderAll();
+    });
+
+    // --- INTERAKTIVT EXAMINE-VÆRKTØJ PÅ GRAFEN (Mus & Touch) ---
+    let isDraggingGraph = false;
+
+    function scrubGraphFromClientX(clientX) {
+      const bounds = graphCanvas._plotBounds;
+      if (!bounds) return;
+
+      const rect = graphCanvas.getBoundingClientRect();
+      const relX = clientX - rect.left;
+      const ratio = (relX - bounds.padLeft) / bounds.plotW;
+      const targetTime = Math.max(0, Math.min(MAX_TIME, ratio * MAX_TIME));
+
+      if (state.isPlaying) {
+        setPlaying(false);
+      }
+      state.currentTime = targetTime;
+      renderAll();
+    }
+
+    graphCanvas.addEventListener('mousedown', (e) => {
+      isDraggingGraph = true;
+      scrubGraphFromClientX(e.clientX);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (isDraggingGraph) {
+        scrubGraphFromClientX(e.clientX);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDraggingGraph = false;
+    });
+
+    // Touch-understøttelse til iPad / tablets
+    graphCanvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        isDraggingGraph = true;
+        scrubGraphFromClientX(e.touches[0].clientX);
+      }
+    }, { passive: true });
+
+    graphCanvas.addEventListener('touchmove', (e) => {
+      if (isDraggingGraph && e.touches.length > 0) {
+        scrubGraphFromClientX(e.touches[0].clientX);
+      }
+    }, { passive: true });
+
+    graphCanvas.addEventListener('touchend', () => {
+      isDraggingGraph = false;
+    });
+
+    // --- ØVELSESFANER ---
+    document.querySelectorAll('.ex-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const exNum = btn.dataset.ex;
+        document.querySelectorAll('.ex-tab-btn').forEach((b) => {
+          b.className = 'ex-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600 transition';
+        });
+        btn.className = 'ex-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition';
+
+        document.querySelectorAll('.ex-content').forEach((c) => c.classList.add('hidden'));
+        document.getElementById(`ex-content-${exNum}`).classList.remove('hidden');
+      });
+    });
+
+    // --- INTERAKTIV TJEK-FUNKTION TIL ØVELSE 1 ---
+    const btnCheckEx1 = document.getElementById('btnCheckEx1');
+    const btnClearEx1 = document.getElementById('btnClearEx1');
+    const ex1Feedback = document.getElementById('ex1Feedback');
+
+    /**
+     * Beregner de fysiske facitværdier for de 4 nøgletidspunkter
+     * ud fra de aktuelt valgte forsøgsindstillinger (y0, masse, boldtype).
+     */
+    function getEx1ExpectedRows() {
+      const preset = BALL_PRESETS[state.ballType];
+      const retention = preset.energyRetention;
+      const e0 = state.mass * G * state.y0;
+      const tFall = Math.sqrt((2 * state.y0) / G);
+
+      // Række 1: Bolden slippes (t = 0)
+      const row0 = { t: 0, epot: e0, ekin: 0, emek: e0 };
+
+      // Række 2: Lige før 1. nedslag (t = tFall)
+      const row1 = { t: tFall, epot: 0, ekin: e0, emek: e0 };
+
+      // Række 3: Vendepunktet på gulvet (midtpunkt af kontakten)
+      const tTurn = tFall + CONTACT_DURATION * 0.5;
+      const eMid = state.ballType === 'clay' ? e0 * 0.25 : e0 * 0.5 * (1 + retention);
+      const row2 = { t: tTurn, epot: 0, ekin: 0, emek: eMid };
+
+      // Række 4: Toppunktet efter 1. hop
+      const eAfter = e0 * retention;
+      const yPeak1 = state.y0 * retention;
+      const tRise = Math.sqrt((2 * yPeak1) / G);
+      const tPeak1 = tFall + CONTACT_DURATION + tRise;
+      const row3 = { t: tPeak1, epot: eAfter, ekin: 0, emek: eAfter };
+
+      return [row0, row1, row2, row3];
+    }
+
+    function resetEx1Styling() {
+      document.querySelectorAll('.ex1-input').forEach((inp) => {
+        inp.classList.remove('border-emerald-500', 'bg-emerald-50', 'text-emerald-900', 'border-red-500', 'bg-red-50', 'text-red-900');
+        inp.classList.add('border-slate-300');
+      });
+      ex1Feedback.classList.add('hidden');
+    }
+
+    btnClearEx1.addEventListener('click', () => {
+      document.querySelectorAll('.ex1-input').forEach((inp) => {
+        inp.value = '';
+      });
+      resetEx1Styling();
+    });
+
+    btnCheckEx1.addEventListener('click', () => {
+      const expectedRows = getEx1ExpectedRows();
+      const maxE = Math.max(0.5, state.mass * G * state.y0);
+      const tolT = 0.04; // ±0,04 s tolerance for aflæsning på grafen
+      const tolE = Math.max(0.04, maxE * 0.06); // ±0,04 J eller 6 % tolerance
+
+      let filledCount = 0;
+      let correctCount = 0;
+      let totalFields = 16;
+
+      document.querySelectorAll('#ex-content-1 tbody tr').forEach((tr) => {
+        const rowIdx = parseInt(tr.dataset.row, 10);
+        const expected = expectedRows[rowIdx];
+
+        tr.querySelectorAll('.ex1-input').forEach((inp) => {
+          const field = inp.dataset.field;
+          const raw = inp.value.trim().replace(',', '.');
+          inp.classList.remove('border-slate-300', 'border-emerald-500', 'bg-emerald-50', 'text-emerald-900', 'border-red-500', 'bg-red-50', 'text-red-900');
+
+          if (raw === '' || isNaN(Number(raw))) {
+            inp.classList.add('border-slate-300');
+            return;
+          }
+
+          filledCount++;
+          const userVal = parseFloat(raw);
+          const targetVal = expected[field];
+          const tolerance = field === 't' ? tolT : tolE;
+
+          if (Math.abs(userVal - targetVal) <= tolerance) {
+            correctCount++;
+            inp.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+          } else {
+            inp.classList.add('border-red-500', 'bg-red-50', 'text-red-900');
+          }
+        });
+      });
+
+      ex1Feedback.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+
+      if (filledCount === 0) {
+        ex1Feedback.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+        ex1Feedback.textContent = 'Indtast først jeres aflæste tal fra Examine-boksen i felterne ovenfor, og tryk derefter på "Tjek mine tal".';
+      } else if (correctCount === totalFields) {
+        ex1Feedback.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+        ex1Feedback.textContent = `Flot arbejde! Alle ${correctCount} ud af ${totalFields} aflæsninger er helt rigtige. Svar nu på de to spørgsmål herunder.`;
+      } else {
+        ex1Feedback.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+        ex1Feedback.textContent = `I har ${correctCount} rigtige ud af ${filledCount} udfyldte felter (${totalFields} i alt). Brug trin-knapperne (◀| og |▶) til at finjustere tidspunktet på de røde felter.`;
+      }
+    });
+
+    // Responsiv gentegning ved vinduesændring
+    window.addEventListener('resize', () => {
+      renderAll();
+    });
+
+    // Initialisering ved indlæsning
+    window.onload = function () {
+      generateSimulationData();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
