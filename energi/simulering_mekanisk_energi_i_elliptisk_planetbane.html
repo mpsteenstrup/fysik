@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mekanisk energi i en elliptisk planetbane</title>
+  <style>
+    /* Grundlæggende nulstilling og klippefast 100vh-layout */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* TOPBJÆLKE */
+    .topbar {
+      height: 48px;
+      flex-shrink: 0;
+      background-color: #ffffff;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .sun-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+      flex-shrink: 0;
+    }
+
+    .topbar-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .top-btn:hover {
+      background-color: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    .top-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    /* HOVEDAREA: Skifter mellem 1fr (fuld bredde) og 1fr 1fr (side om side) */
+    .main-area {
+      flex: 1;
+      min-height: 0;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .main-area.split {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    /* Begge paneler fylder 100% af deres grid-celle */
+    .panel {
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* SIMULERINGSPANEL */
+    .sim-panel {
+      background-color: #0b1020;
+      border: 1px solid #1e293b;
+      box-shadow: 0 4px 14px rgba(2, 6, 23, 0.25);
+    }
+
+    .sim-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 5;
+      pointer-events: none;
+      background-color: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* GRAFPANEL (helt skjult i starttilstand) */
+    .graph-panel {
+      display: none;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .main-area.split .graph-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .graph-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex-shrink: 0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .graph-header h2 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+    }
+
+    .graph-note {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .graph-legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* Live aflæsningsboks i grafpanelet */
+    .readout-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+      gap: 6px;
+      background-color: #0f172a;
+      border-radius: 8px;
+      padding: 7px 9px;
+      color: #f8fafc;
+      flex-shrink: 0;
+    }
+
+    .ro-cell {
+      background-color: rgba(30, 41, 59, 0.85);
+      border-radius: 6px;
+      padding: 4px 7px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .ro-label {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-bottom: 1px;
+    }
+
+    .ro-val {
+      font-size: 12px;
+      font-weight: 700;
+      font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      white-space: nowrap;
+    }
+
+    .graph-canvas-wrap {
+      flex: 1;
+      min-height: 120px;
+      position: relative;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      background-color: #ffffff;
+      cursor: crosshair;
+    }
+
+    .bars-wrap {
+      height: 132px;
+      flex-shrink: 0;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background-color: #f8fafc;
+      overflow: hidden;
+      display: none;
+    }
+
+    .bars-wrap.visible {
+      display: block;
+    }
+
+    /* BUNDPANEL / KONTROLBJÆLKE */
+    .control-bar {
+      flex-shrink: 0;
+      background-color: #ffffff;
+      border-top: 1px solid #cbd5e1;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 18px;
+      box-shadow: 0 -1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .group-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin-right: 2px;
+    }
+
+    .btn-primary {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 9px;
+      border: none;
+      background-color: #2563eb;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s;
+    }
+
+    .btn-primary:hover {
+      background-color: #1d4ed8;
+    }
+
+    .btn-secondary {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .btn-secondary:hover {
+      background-color: #e2e8f0;
+    }
+
+    .slider-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 4px 10px;
+      height: 36px;
+    }
+
+    .slider-box input[type="range"] {
+      width: 78px;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+
+    .slider-val {
+      min-width: 34px;
+      text-align: right;
+      font-weight: 700;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Toggle-knapper til grafer & visning */
+    .toggle-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* Aktive farvetilstande */
+    .toggle-btn[data-color="blue"].active {
+      background-color: #eff6ff;
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+    .toggle-btn[data-color="red"].active {
+      background-color: #fff7ed;
+      border-color: #ea580c;
+      color: #c2410c;
+    }
+    .toggle-btn[data-color="green"].active {
+      background-color: #f0fdf4;
+      border-color: #16a34a;
+      color: #15803d;
+    }
+    .toggle-btn[data-color="purple"].active {
+      background-color: #faf5ff;
+      border-color: #9333ea;
+      color: #7e22ce;
+    }
+    .toggle-btn[data-color="slate"].active {
+      background-color: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    /* Responsivt fallback på meget smalle mobilskærme */
+    @media (max-width: 760px) {
+      .main-area.split {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+      }
+      .topbar-title {
+        font-size: 14px;
+      }
+      .slider-box input[type="range"] {
+        width: 60px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOPBJÆLKE -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="sun-dot" aria-hidden="true"></span>
+      <h1 class="topbar-title">Mekanisk energi i en elliptisk planetbane</h1>
+    </div>
+    <div class="topbar-right">
+      <button id="btnOnlySim" class="top-btn" type="button" title="Skjul alle grafer og vis kun simuleringen i fuld bredde">
+        Vis kun simulering
+      </button>
+      <button id="btnFullscreen" class="top-btn" type="button" title="Skift fuld skærm">
+        ⛶ Fuld skærm
+      </button>
+    </div>
+  </header>
+
+  <!-- HOVEDAREA (1fr fra start, skifter til 1fr 1fr når mindst én graf/søjle er slået til) -->
+  <main id="mainArea" class="main-area">
+
+    <!-- VENSTRE PANEL: Solen og Jorden -->
+    <section class="panel sim-panel">
+      <div id="orbitBadge" class="sim-badge">
+        Elliptisk bane (<i>e</i> = 0,60)
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="orbitCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- HØJRE PANEL: Grafer & live energisøjler (skjult fra start) -->
+    <section id="graphPanel" class="panel graph-panel">
+      <div class="graph-header">
+        <div>
+          <h2>Grafer over tid (<i>t</i>)</h2>
+          <div class="graph-note">
+            Nulpunkt: <i>E</i><sub>pot</sub> = 0 i perihelium (tættest på Solen)
+          </div>
+        </div>
+        <div id="graphLegend" class="graph-legend"></div>
+      </div>
+
+      <!-- Aflæsningsboks (opdateres live og ved hover over graf) -->
+      <div class="readout-row">
+        <div class="ro-cell">
+          <div class="ro-label">Tid (<i>t</i>)</div>
+          <div id="roT" class="ro-val" style="color: #fde047;">0,00</div>
+        </div>
+        <div class="ro-cell">
+          <div class="ro-label">Afstand (<i>r</i>)</div>
+          <div id="roR" class="ro-val" style="color: #f1f5f9;">1,60</div>
+        </div>
+        <div class="ro-cell" id="roVBox">
+          <div class="ro-label">Fart (<i>v</i>)</div>
+          <div id="roV" class="ro-val" style="color: #d8b4fe;">0,50</div>
+        </div>
+        <div class="ro-cell" id="roEpotBox" style="display:none;">
+          <div class="ro-label"><i>E</i><sub>pot</sub></div>
+          <div id="roEpot" class="ro-val" style="color: #38bdf8;">1,88</div>
+        </div>
+        <div class="ro-cell" id="roEkinBox" style="display:none;">
+          <div class="ro-label"><i>E</i><sub>kin</sub></div>
+          <div id="roEkin" class="ro-val" style="color: #fb923c;">0,13</div>
+        </div>
+        <div class="ro-cell" id="roEmekBox" style="display:none;">
+          <div class="ro-label"><i>E</i><sub>mek</sub></div>
+          <div id="roEmek" class="ro-val" style="color: #4ade80;">2,00</div>
+        </div>
+      </div>
+
+      <!-- Tidsgraf -->
+      <div id="graphCanvasWrap" class="graph-canvas-wrap">
+        <canvas id="graphCanvas"></canvas>
+      </div>
+
+      <!-- Live energisøjler (vises når knappen "Energisøjler" er slået til) -->
+      <div id="barsWrap" class="bars-wrap">
+        <canvas id="barsCanvas"></canvas>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BUNDPANEL / KONTROLBJÆLKE -->
+  <footer class="control-bar">
+    <!-- Venstre gruppe: Afspilning & baneparametre -->
+    <div class="ctrl-group">
+      <button id="btnPlayPause" class="btn-primary" type="button">
+        <span id="playIcon">⏸</span>
+        <span id="playText">Pause</span>
+      </button>
+      <button id="btnReset" class="btn-secondary" type="button">
+        ↺ Nulstil
+      </button>
+
+      <div class="slider-box" title="Juster afspilningshastighed">
+        <span>Tempo</span>
+        <input id="sliderSpeed" type="range" min="0.1" max="2.0" step="0.1" value="0.4" />
+        <span id="valSpeed" class="slider-val">0,4×</span>
+      </div>
+
+      <div class="slider-box" title="Juster banens excentricitet (0,00 = cirkel)">
+        <span><i>e</i></span>
+        <input id="sliderEcc" type="range" min="0" max="0.75" step="0.05" value="0.60" />
+        <span id="valEcc" class="slider-val">0,60</span>
+      </div>
+    </div>
+
+    <!-- Midtergruppe: Grafer & energi -->
+    <div class="ctrl-group">
+      <span class="group-label">Grafer &amp; energi:</span>
+
+      <button id="btnEpot" class="toggle-btn" data-color="blue" type="button">
+        <span class="swatch" style="background:#0ea5e9;"></span>
+        <span><i>E</i><sub>pot</sub></span>
+      </button>
+
+      <button id="btnEkin" class="toggle-btn" data-color="red" type="button">
+        <span class="swatch" style="background:#f97316;"></span>
+        <span><i>E</i><sub>kin</sub></span>
+      </button>
+
+      <button id="btnEmek" class="toggle-btn" data-color="green" type="button">
+        <span class="swatch" style="background:#22c55e;"></span>
+        <span><i>E</i><sub>mek</sub></span>
+      </button>
+
+      <button id="btnSpeedGraph" class="toggle-btn" data-color="purple" type="button">
+        <span class="swatch" style="background:#a855f7;"></span>
+        <span>Fart (<i>v</i>)</span>
+      </button>
+
+      <button id="btnBars" class="toggle-btn" data-color="slate" type="button">
+        <span>Energisøjler</span>
+      </button>
+    </div>
+
+    <!-- Højregruppe: Visning -->
+    <div class="ctrl-group">
+      <span class="group-label">Visning:</span>
+
+      <button id="btnVelocityVec" class="toggle-btn" data-color="slate" type="button">
+        <span>Hastighedsvektor</span>
+      </button>
+
+      <button id="btnMarkers" class="toggle-btn" data-color="slate" type="button">
+        <span>Perihelium / Aphelium</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * FYSIKMOTOR: To-legeme gravitationsproblemet integreret med 4. ordens Runge-Kutta (RK4)
+     *
+     * Modelenheder:
+     * - GM = 1
+     * - Stor halvakse a = 1
+     * - Excentricitet e justerbar fra 0.00 til 0.75 (standard e = 0.60)
+     * - Nulpunkt for potentiel energi i perihelium: r_min = a * (1 - e)
+     *   E_pot(r) = GM / r_min - GM / r
+     *   E_kin(v) = 0.5 * v * v
+     *   E_mek    = E_pot + E_kin
+     */
+    const GM = 1.0;
+
+    // Farvepalette (matcher knapperne i bundpanelet)
+    const COLORS = {
+      epot: '#0ea5e9',  // blå/cyan
+      ekin: '#f97316',  // orange/rød
+      emek: '#22c55e',  // grøn
+      speed: '#a855f7'  // lilla
+    };
+
+    // Tilstand
+    const state = {
+      a: 1.0,
+      e: 0.60,
+      speedMultiplier: 0.4,
+      isPlaying: true,
+      showEpot: false,
+      showEkin: false,
+      showEmek: false,
+      showSpeedGraph: false,
+      showBars: false,
+      showVelocityVec: false,
+      showMarkers: false,
+      // Dynamiske størrelser
+      t: 0,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      history: [],
+      hoverIndex: null,
+      lastTimestamp: null
+    };
+
+    // DOM-referencer
+    const mainArea = document.getElementById('mainArea');
+    const graphCanvasWrap = document.getElementById('graphCanvasWrap');
+    const barsWrap = document.getElementById('barsWrap');
+    const graphLegend = document.getElementById('graphLegend');
+    const orbitBadge = document.getElementById('orbitBadge');
+
+    const orbitCanvas = document.getElementById('orbitCanvas');
+    const orbitCtx = orbitCanvas.getContext('2d');
+    const graphCanvas = document.getElementById('graphCanvas');
+    const graphCtx = graphCanvas.getContext('2d');
+    const barsCanvas = document.getElementById('barsCanvas');
+    const barsCtx = barsCanvas.getContext('2d');
+
+    const btnOnlySim = document.getElementById('btnOnlySim');
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const playIcon = document.getElementById('playIcon');
+    const playText = document.getElementById('playText');
+    const btnReset = document.getElementById('btnReset');
+    const sliderSpeed = document.getElementById('sliderSpeed');
+    const valSpeed = document.getElementById('valSpeed');
+    const sliderEcc = document.getElementById('sliderEcc');
+    const valEcc = document.getElementById('valEcc');
+
+    const btnEpot = document.getElementById('btnEpot');
+    const btnEkin = document.getElementById('btnEkin');
+    const btnEmek = document.getElementById('btnEmek');
+    const btnSpeedGraph = document.getElementById('btnSpeedGraph');
+    const btnBars = document.getElementById('btnBars');
+    const btnVelocityVec = document.getElementById('btnVelocityVec');
+    const btnMarkers = document.getElementById('btnMarkers');
+
+    const roT = document.getElementById('roT');
+    const roR = document.getElementById('roR');
+    const roV = document.getElementById('roV');
+    const roEpotBox = document.getElementById('roEpotBox');
+    const roEkinBox = document.getElementById('roEkinBox');
+    const roEmekBox = document.getElementById('roEmekBox');
+    const roEpot = document.getElementById('roEpot');
+    const roEkin = document.getElementById('roEkin');
+    const roEmek = document.getElementById('roEmek');
+
+    function fmt(val, dec = 2) {
+      return val.toFixed(dec).replace('.', ',');
+    }
+
+    function getRMin() {
+      return state.a * (1 - state.e);
+    }
+
+    function getEmekExact() {
+      const rMin = getRMin();
+      return GM / rMin - GM / (2 * state.a);
+    }
+
+    // Beregn afstand, fart og energier med E_pot = 0 i perihelium (r_min)
+    function computeQuantities(x, y, vx, vy) {
+      const r = Math.hypot(x, y);
+      const v = Math.hypot(vx, vy);
+      const rMin = getRMin();
+
+      const epotRaw = GM / rMin - GM / r;
+      const epot = Math.max(0, epotRaw); // Undgå -0,00 pga. afrunding i perihelium
+      const ekin = 0.5 * v * v;
+      const emek = epot + ekin;
+
+      return { r, v, epot, ekin, emek };
+    }
+
+    // Nulstil Jorden i Aphelium (længst fra Solen til venstre) med eksakt vis-viva fart
+    function resetOrbit() {
+      state.t = 0;
+      const rMax = state.a * (1 + state.e);
+      const vAp = Math.sqrt(GM * (2 / rMax - 1 / state.a));
+      state.x = -rMax;
+      state.y = 0;
+      state.vx = 0;
+      state.vy = -vAp;
+      state.history = [];
+      state.hoverIndex = null;
+      recordSample();
+    }
+
+    function recordSample() {
+      const q = computeQuantities(state.x, state.y, state.vx, state.vy);
+      state.history.push({
+        t: state.t,
+        r: q.r,
+        v: q.v,
+        epot: q.epot,
+        ekin: q.ekin,
+        emek: q.emek
+      });
+      // Omløbstiden for GM = 1, a = 1 er T = 2*pi ≈ 6,283; behold ca. 1,6 omløb i grafvinduet
+      const windowSpan = 10.0;
+      while (state.history.length > 0 && state.t - state.history[0].t > windowSpan) {
+        state.history.shift();
+      }
+    }
+
+    // 4. ordens Runge-Kutta (RK4) integration
+    function stepRK4(dt) {
+      function accel(x, y) {
+        const r2 = x * x + y * y;
+        const r3 = r2 * Math.sqrt(r2);
+        return { ax: -GM * x / r3, ay: -GM * y / r3 };
+      }
+
+      const x0 = state.x;
+      const y0 = state.y;
+      const vx0 = state.vx;
+      const vy0 = state.vy;
+
+      const a1 = accel(x0, y0);
+      const k1x = vx0, k1y = vy0, k1vx = a1.ax, k1vy = a1.ay;
+
+      const a2 = accel(x0 + 0.5 * dt * k1x, y0 + 0.5 * dt * k1y);
+      const k2x = vx0 + 0.5 * dt * k1vx, k2y = vy0 + 0.5 * dt * k1vy, k2vx = a2.ax, k2vy = a2.ay;
+
+      const a3 = accel(x0 + 0.5 * dt * k2x, y0 + 0.5 * dt * k2y);
+      const k3x = vx0 + 0.5 * dt * k2vx, k3y = vy0 + 0.5 * dt * k2vy, k3vx = a3.ax, k3vy = a3.ay;
+
+      const a4 = accel(x0 + dt * k3x, y0 + dt * k3y);
+      const k4x = vx0 + dt * k3vx, k4y = vy0 + dt * k3vy, k4vx = a4.ax, k4vy = a4.ay;
+
+      state.x += (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+      state.y += (dt / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
+      state.vx += (dt / 6) * (k1vx + 2 * k2vx + 2 * k3vx + k4vx);
+      state.vy += (dt / 6) * (k1vy + 2 * k2vy + 2 * k3vy + k4vy);
+      state.t += dt;
+    }
+
+    // Skarp canvas-skalering med devicePixelRatio
+    function syncCanvasSize(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+      const dpr = window.devicePixelRatio || 1;
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      return { width: rect.width, height: rect.height, dpr };
+    }
+
+    // Opdater grid-layout (1fr vs. 1fr 1fr) ud fra hvilke grafer/søjler der er aktive
+    function updateLayoutState() {
+      const anyLineGraph = state.showEpot || state.showEkin || state.showEmek || state.showSpeedGraph;
+      const anyPanel = anyLineGraph || state.showBars;
+
+      mainArea.classList.toggle('split', anyPanel);
+      graphCanvasWrap.style.display = anyLineGraph ? 'block' : 'none';
+      barsWrap.classList.toggle('visible', state.showBars);
+
+      // Synkronisér toggle-knappers aktive stil
+      btnEpot.classList.toggle('active', state.showEpot);
+      btnEkin.classList.toggle('active', state.showEkin);
+      btnEmek.classList.toggle('active', state.showEmek);
+      btnSpeedGraph.classList.toggle('active', state.showSpeedGraph);
+      btnBars.classList.toggle('active', state.showBars);
+      btnVelocityVec.classList.toggle('active', state.showVelocityVec);
+      btnMarkers.classList.toggle('active', state.showMarkers);
+
+      // Vis/skjul energifelter i aflæsningsboksen
+      roEpotBox.style.display = state.showEpot ? 'block' : 'none';
+      roEkinBox.style.display = state.showEkin ? 'block' : 'none';
+      roEmekBox.style.display = state.showEmek ? 'block' : 'none';
+
+      renderAll();
+    }
+
+    // Tegn simuleringen (Solen, Jorden, elliptisk bane, forbindelseslinje)
+    function drawOrbit() {
+      const size = syncCanvasSize(orbitCanvas);
+      if (!size) return;
+
+      const ctx = orbitCtx;
+      ctx.save();
+      ctx.scale(size.dpr, size.dpr);
+
+      const w = size.width;
+      const h = size.height;
+
+      // Mørk rum-baggrund (#0b1020)
+      const bg = ctx.createRadialGradient(w * 0.55, h * 0.5, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      bg.addColorStop(0, '#131c36');
+      bg.addColorStop(1, '#0b1020');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Diskrete baggrundsstjerner (deterministiske)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      for (let i = 0; i < 85; i++) {
+        const sx = (((i * 211.7) % 1000) / 1000) * w;
+        const sy = (((i * 359.3) % 1000) / 1000) * h;
+        const r = (i % 6 === 0) ? 1.5 : 0.85;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Beregn skala så hele ellipsen altid passer flot med god luft
+      const a = state.a;
+      const e = state.e;
+      const b = a * Math.sqrt(1 - e * e);
+      const c = a * e;
+
+      const scale = Math.min(w / (2 * a * 1.28), h / (2 * Math.max(b, 0.7) * 1.38));
+      const sunX = w / 2 + c * scale;
+      const sunY = h / 2;
+
+      const toScreen = (wx, wy) => ({
+        sx: sunX + wx * scale,
+        sy: sunY - wy * scale
+      });
+
+      // Elliptisk bane (stiplet linje)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.ellipse(sunX - c * scale, sunY, a * scale, b * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Perihelium og Aphelium markeringer
+      if (state.showMarkers) {
+        const peri = toScreen(a * (1 - e), 0);
+        const aph = toScreen(-a * (1 + e), 0);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(peri.sx, peri.sy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '700 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('Perihelium', peri.sx, peri.sy - 18);
+        ctx.font = '400 10px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+        ctx.fillText('(tættest på Solen)', peri.sx, peri.sy - 6);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(aph.sx, aph.sy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '700 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('Aphelium', aph.sx, aph.sy - 18);
+        ctx.font = '400 10px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.fillText('(længst fra Solen)', aph.sx, aph.sy - 6);
+      }
+
+      // Solen i det ene brændpunkt
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 5, sunX, sunY, 42);
+      sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+      sunGlow.addColorStop(0.4, 'rgba(245, 158, 11, 0.5)');
+      sunGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Diskret forbindelseslinje r mellem Solen og Jorden
+      const earth = toScreen(state.x, state.y);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sunX, sunY);
+      ctx.lineTo(earth.sx, earth.sy);
+      ctx.stroke();
+
+      // Hastighedsvektor (v)
+      if (state.showVelocityVec) {
+        const vecScale = 44;
+        const endX = earth.sx + state.vx * vecScale;
+        const endY = earth.sy - state.vy * vecScale;
+        const angle = Math.atan2(endY - earth.sy, endX - earth.sx);
+
+        ctx.strokeStyle = COLORS.speed;
+        ctx.fillStyle = COLORS.speed;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(earth.sx, earth.sy);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        const headLen = 10;
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI / 6), endY - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(endX - headLen * Math.cos(angle + Math.PI / 6), endY - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Blå Jord
+      const earthGlow = ctx.createRadialGradient(earth.sx, earth.sy, 2, earth.sx, earth.sy, 20);
+      earthGlow.addColorStop(0, 'rgba(56, 189, 248, 0.75)');
+      earthGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = earthGlow;
+      ctx.beginPath();
+      ctx.arc(earth.sx, earth.sy, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.arc(earth.sx, earth.sy, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Grønne kontinent-detaljer
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(earth.sx - 2.5, earth.sy - 2.2, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(earth.sx + 2.8, earth.sy + 2.4, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Opdater aflæsningsboks og legend
+    function updateReadoutsAndLegend() {
+      const sample = (state.hoverIndex !== null && state.history[state.hoverIndex])
+        ? state.history[state.hoverIndex]
+        : state.history[state.history.length - 1];
+
+      if (sample) {
+        roT.textContent = fmt(sample.t, 2);
+        roR.textContent = fmt(sample.r, 2);
+        roV.textContent = fmt(sample.v, 2);
+        roEpot.textContent = fmt(Math.max(0, sample.epot), 2);
+        roEkin.textContent = fmt(sample.ekin, 2);
+        roEmek.textContent = fmt(sample.emek, 2);
+      }
+
+      const items = [];
+      if (state.showEpot) items.push(`<span class="legend-item" style="color:${COLORS.epot}"><span class="legend-dot" style="background:${COLORS.epot}"></span><i>E</i><sub>pot</sub></span>`);
+      if (state.showEkin) items.push(`<span class="legend-item" style="color:${COLORS.ekin}"><span class="legend-dot" style="background:${COLORS.ekin}"></span><i>E</i><sub>kin</sub></span>`);
+      if (state.showEmek) items.push(`<span class="legend-item" style="color:${COLORS.emek}"><span class="legend-dot" style="background:${COLORS.emek}"></span><i>E</i><sub>mek</sub></span>`);
+      if (state.showSpeedGraph) items.push(`<span class="legend-item" style="color:${COLORS.speed}"><span class="legend-dot" style="background:${COLORS.speed}"></span><i>v</i></span>`);
+      graphLegend.innerHTML = items.join('');
+    }
+
+    // Tegn tidsgrafer
+    function drawGraphs() {
+      updateReadoutsAndLegend();
+      const anyLineGraph = state.showEpot || state.showEkin || state.showEmek || state.showSpeedGraph;
+      if (!anyLineGraph) return;
+
+      const size = syncCanvasSize(graphCanvas);
+      if (!size) return;
+
+      const ctx = graphCtx;
+      ctx.save();
+      ctx.scale(size.dpr, size.dpr);
+
+      const w = size.width;
+      const h = size.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const anyEnergy = state.showEpot || state.showEkin || state.showEmek;
+      const padLeft = 50;
+      const padRight = state.showSpeedGraph ? 46 : 18;
+      const padTop = 16;
+      const padBottom = 32;
+      const plotW = Math.max(40, w - padLeft - padRight);
+      const plotH = Math.max(40, h - padTop - padBottom);
+
+      const hist = state.history;
+      if (hist.length < 2) {
+        ctx.restore();
+        return;
+      }
+
+      const tMin = hist[0].t;
+      const tMax = Math.max(tMin + 7.5, hist[hist.length - 1].t);
+      const tToX = (t) => padLeft + ((t - tMin) / (tMax - tMin)) * plotW;
+
+      const emekConst = getEmekExact();
+      const eMin = 0;
+      const eMax = Math.max(0.5, emekConst * 1.15);
+      const eToY = (val) => padTop + plotH - ((val - eMin) / (eMax - eMin)) * plotH;
+
+      const rMin = getRMin();
+      const vPeri = Math.sqrt(GM * (2 / rMin - 1 / state.a));
+      const vMin = 0;
+      const vMax = Math.max(1.2, vPeri * 1.15);
+      const vToY = (val) => padTop + plotH - ((val - vMin) / (vMax - vMin)) * plotH;
+
+      // Gitter og y-akse værdier
+      ctx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.lineWidth = 1;
+
+      if (anyEnergy) {
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i <= 5; i++) {
+          const val = eMin + (eMax - eMin) * (i / 5);
+          const yPos = eToY(val);
+          ctx.strokeStyle = '#f1f5f9';
+          ctx.beginPath();
+          ctx.moveTo(padLeft, yPos);
+          ctx.lineTo(padLeft + plotW, yPos);
+          ctx.stroke();
+
+          ctx.fillStyle = '#64748b';
+          ctx.fillText(fmt(val, 2), padLeft - 7, yPos);
+        }
+
+        // Nul-linje i bunden af energigrafen
+        const zy = eToY(0);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, zy);
+        ctx.lineTo(padLeft + plotW, zy);
+        ctx.stroke();
+      }
+
+      if (state.showSpeedGraph) {
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i <= 4; i++) {
+          const val = vMin + (vMax - vMin) * (i / 4);
+          const yPos = vToY(val);
+          if (!anyEnergy) {
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.moveTo(padLeft, yPos);
+            ctx.lineTo(padLeft + plotW, yPos);
+            ctx.stroke();
+          }
+          ctx.fillStyle = COLORS.speed;
+          ctx.fillText(fmt(val, 2), padLeft + plotW + 6, yPos);
+        }
+      }
+
+      // Ramme og aksetitler
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(padLeft, padTop, plotW, plotH);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Tid (t)', padLeft + plotW / 2, h - 8);
+
+      if (anyEnergy) {
+        ctx.save();
+        ctx.translate(14, padTop + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Energi (E)', 0, 0);
+        ctx.restore();
+      }
+
+      if (state.showSpeedGraph) {
+        ctx.save();
+        ctx.translate(w - 11, padTop + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = COLORS.speed;
+        ctx.fillText('Fart (v)', 0, 0);
+        ctx.restore();
+      }
+
+      function plotSeries(key, mapY, color, width = 2.5, dashed = false) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        if (dashed) ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = tToX(hist[i].t);
+          const y = mapY(hist[i][key]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (state.showEpot) plotSeries('epot', eToY, COLORS.epot, 2.5);
+      if (state.showEkin) plotSeries('ekin', eToY, COLORS.ekin, 2.5);
+      if (state.showEmek) plotSeries('emek', eToY, COLORS.emek, 3.0);
+      if (state.showSpeedGraph) plotSeries('v', vToY, COLORS.speed, 2.3, true);
+
+      // Hover / Examine-linje
+      if (state.hoverIndex !== null && hist[state.hoverIndex]) {
+        const hx = tToX(hist[state.hoverIndex].t);
+        ctx.save();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, padTop);
+        ctx.lineTo(hx, padTop + plotH);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+      graphCanvas._bounds = { padLeft, plotW, tMin, tMax };
+    }
+
+    // Tegn live energisøjler (starter ved 0 i bunden og går op til ca. 1.15 * E_mek)
+    function drawBars() {
+      if (!state.showBars) return;
+
+      const size = syncCanvasSize(barsCanvas);
+      if (!size) return;
+
+      const ctx = barsCtx;
+      ctx.save();
+      ctx.scale(size.dpr, size.dpr);
+
+      const w = size.width;
+      const h = size.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const q = computeQuantities(state.x, state.y, state.vx, state.vy);
+      const emekConst = getEmekExact();
+
+      const eMin = 0;
+      const eMax = Math.max(0.5, emekConst * 1.15);
+
+      const padTop = 20;
+      const padBottom = 24;
+      const padLeft = 44;
+      const padRight = 18;
+      const plotH = h - padTop - padBottom;
+      const valToY = (v) => padTop + plotH - ((v - eMin) / (eMax - eMin)) * plotH;
+      const zeroY = valToY(0);
+
+      // Nul-linje
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, zeroY);
+      ctx.lineTo(w - padRight, zeroY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('0', padLeft - 8, zeroY);
+
+      const bars = [
+        { label: 'E_pot', val: Math.max(0, q.epot), color: COLORS.epot },
+        { label: 'E_kin', val: q.ekin, color: COLORS.ekin },
+        { label: 'E_mek', val: q.emek, color: COLORS.emek }
+      ];
+
+      const colW = (w - padLeft - padRight) / bars.length;
+      const barW = Math.min(58, colW * 0.5);
+
+      bars.forEach((b, idx) => {
+        const cx = padLeft + colW * (idx + 0.5);
+        const yVal = valToY(b.val);
+        const top = Math.min(zeroY, yVal);
+        const bh = Math.max(2, Math.abs(zeroY - yVal));
+
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.roundRect(cx - barW / 2, top, barW, bh, 5);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(fmt(b.val, 2), cx, Math.max(11, top - 8));
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(b.label, cx, h - 8);
+      });
+
+      ctx.restore();
+    }
+
+    function renderAll() {
+      drawOrbit();
+      drawGraphs();
+      drawBars();
+    }
+
+    // Animationsloop
+    function animate(timestamp) {
+      if (!state.isPlaying) {
+        state.lastTimestamp = null;
+        return;
+      }
+
+      if (state.lastTimestamp !== null) {
+        const realDt = Math.min((timestamp - state.lastTimestamp) / 1000, 0.05);
+        // 1 omløb = 2*pi ≈ 6,28 model-tidsenheder; ved 1,0× tager et omløb ~4 sek.
+        const simDt = realDt * 1.6 * state.speedMultiplier;
+        const substeps = 16;
+        for (let i = 0; i < substeps; i++) {
+          stepRK4(simDt / substeps);
+        }
+        recordSample();
+      }
+
+      state.lastTimestamp = timestamp;
+      renderAll();
+
+      if (state.isPlaying) {
+        requestAnimationFrame(animate);
+      }
+    }
+
+    function setPlaying(play) {
+      state.isPlaying = play;
+      playIcon.textContent = play ? '⏸' : '▶';
+      playText.textContent = play ? 'Pause' : 'Afspil';
+      if (play) {
+        state.lastTimestamp = null;
+        requestAnimationFrame(animate);
+      }
+    }
+
+    // --- EVENT LISTENERS ---
+    btnPlayPause.addEventListener('click', () => setPlaying(!state.isPlaying));
+
+    btnReset.addEventListener('click', () => {
+      resetOrbit();
+      renderAll();
+    });
+
+    sliderSpeed.addEventListener('input', (e) => {
+      state.speedMultiplier = parseFloat(e.target.value);
+      valSpeed.textContent = `${fmt(state.speedMultiplier, 1)}×`;
+    });
+
+    sliderEcc.addEventListener('input', (e) => {
+      state.e = parseFloat(e.target.value);
+      valEcc.textContent = fmt(state.e, 2);
+      orbitBadge.innerHTML = state.e === 0
+        ? 'Cirkulær bane (<i>e</i> = 0,00)'
+        : `Elliptisk bane (<i>e</i> = ${fmt(state.e, 2)})`;
+      resetOrbit();
+      renderAll();
+    });
+
+    btnEpot.addEventListener('click', () => { state.showEpot = !state.showEpot; updateLayoutState(); });
+    btnEkin.addEventListener('click', () => { state.showEkin = !state.showEkin; updateLayoutState(); });
+    btnEmek.addEventListener('click', () => { state.showEmek = !state.showEmek; updateLayoutState(); });
+    btnSpeedGraph.addEventListener('click', () => { state.showSpeedGraph = !state.showSpeedGraph; updateLayoutState(); });
+    btnBars.addEventListener('click', () => { state.showBars = !state.showBars; updateLayoutState(); });
+    btnVelocityVec.addEventListener('click', () => { state.showVelocityVec = !state.showVelocityVec; updateLayoutState(); });
+    btnMarkers.addEventListener('click', () => { state.showMarkers = !state.showMarkers; updateLayoutState(); });
+
+    // "Vis kun simulering" knap i topbjælken
+    btnOnlySim.addEventListener('click', () => {
+      state.showEpot = false;
+      state.showEkin = false;
+      state.showEmek = false;
+      state.showSpeedGraph = false;
+      state.showBars = false;
+      updateLayoutState();
+    });
+
+    // "Fuld skærm" knap i topbjælken
+    btnFullscreen.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = !!document.fullscreenElement;
+      btnFullscreen.textContent = isFs ? '✕ Afslut fuld skærm' : '⛶ Fuld skærm';
+      btnFullscreen.classList.toggle('active', isFs);
+    });
+
+    // Hover / Examine på grafen
+    function updateHover(clientX) {
+      const b = graphCanvas._bounds;
+      if (!b || state.history.length < 2) return;
+      const rect = graphCanvas.getBoundingClientRect();
+      const ratio = (clientX - rect.left - b.padLeft) / b.plotW;
+      if (ratio < 0 || ratio > 1) {
+        state.hoverIndex = null;
+      } else {
+        const targetT = b.tMin + ratio * (b.tMax - b.tMin);
+        let bestIdx = 0;
+        let bestDiff = Infinity;
+        for (let i = 0; i < state.history.length; i++) {
+          const d = Math.abs(state.history[i].t - targetT);
+          if (d < bestDiff) {
+            bestDiff = d;
+            bestIdx = i;
+          }
+        }
+        state.hoverIndex = bestIdx;
+      }
+      drawGraphs();
+    }
+
+    graphCanvas.addEventListener('mousemove', (e) => updateHover(e.clientX));
+    graphCanvas.addEventListener('mouseleave', () => { state.hoverIndex = null; drawGraphs(); });
+    graphCanvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) updateHover(e.touches[0].clientX);
+    }, { passive: true });
+    graphCanvas.addEventListener('touchend', () => { state.hoverIndex = null; drawGraphs(); });
+
+    // ResizeObserver & window resize for skarp optegning ved layoutskift
+    const resizeObserver = new ResizeObserver(() => {
+      renderAll();
+    });
+    resizeObserver.observe(orbitCanvas);
+    resizeObserver.observe(graphCanvas);
+    resizeObserver.observe(barsCanvas);
+    window.addEventListener('resize', renderAll);
+
+    // Start simuleringen med det samme i roligt tempo (0,4×) med alle grafer skjult
+    window.onload = function () {
+      resetOrbit();
+      updateLayoutState();
+      setPlaying(true);
+    };
+  </script>
+</body>
+</html>
